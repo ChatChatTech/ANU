@@ -56,11 +56,19 @@ postgres-data/
 minio-data/
 redis-data/
 
-# Secrets / keys (never commit)
+# Secrets / keys / tokens (NEVER commit)
 *.pem
 *.key
 *.crt
 .secrets/
+GITHUB_TOKEN
+*_TOKEN
+*.token
+.tokens/
+*credentials*.json
+*credentials*.yaml
+# Negative match so legit auth.py module isn't ignored above pattern
+!apps/api/anu/auth.py
 
 # Auto-generated
 alembic/versions/*.py
