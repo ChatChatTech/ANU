@@ -166,6 +166,8 @@ services:
       context: ./apps/api
       dockerfile: Dockerfile
       target: ${BUILD_TARGET:-runtime}
+      additional_contexts:
+        repo-root: ./   # exposes install.sh + Docs/ for COPY --from=repo-root
     image: anu/api:${ANU_VERSION:-dev}
     profiles: ["core", "full", "obs"]
     environment:
@@ -186,8 +188,10 @@ services:
       # Dev hot-reload: mount only source subtrees so the image's /app/.venv
       # and built artifacts stay intact. Remove for prod compose overlay.
       - ./apps/api/anu:/app/anu:cached
+      - ./apps/api/anu_skills:/app/anu_skills:cached
       - ./apps/api/alembic:/app/alembic:cached
       - ./apps/api/alembic.ini:/app/alembic.ini:ro
+      - ./install.sh:/app/install.sh:ro
       # Dev convenience: seed_data.py + ops scripts available inside the container
       - ./scripts:/opt/anu/scripts:ro
     ports:

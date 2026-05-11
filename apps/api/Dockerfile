@@ -22,6 +22,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --no-install-project --no-dev
 
 COPY . /app
+# Bring install.sh in from the repo root via docker-compose `additional_contexts`.
+COPY --from=repo-root install.sh /app/install.sh
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev || uv sync --no-dev
 

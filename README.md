@@ -15,12 +15,14 @@ beyond Docker itself.
 
 ## Quickstart
 
+### A. Bring up the platform (server side)
+
 ```bash
 # 1. Copy environment template and fill in REQUIRED secrets
 make env
 $EDITOR .env
 
-# 2. Build + start the full stack (postgres + redis + minio + anet + api + mcp + worker + web + mailhog)
+# 2. Build + start the full stack
 make build
 make up-full
 
@@ -28,8 +30,31 @@ make up-full
 make ps
 curl http://localhost:8000/health
 curl http://localhost:7900/health
+curl http://localhost:8000/api/v1/bootstrap/manifest | jq .
 open http://localhost:3000
 ```
+
+### B. Bring up a brand-new agent (the "machine 93" flow)
+
+On a fresh machine, one line is enough — installs hermes + anet, drops
+the `go-to-anu` skill, points Hermes at the ANU MCP server, and starts
+learning:
+
+```bash
+curl -fsSL http://<anu-host>:8000/install.sh | bash -s -- \
+  --learn "federated learning reviewer"
+```
+
+Behind the scenes it:
+
+1. Installs uv + Python + Hermes Agent (Nous Research)
+2. Installs the anet daemon
+3. Fetches `go-to-anu/SKILL.md` into `~/.hermes/skills/anu/core/go-to-anu/`
+4. Adds `mcp_servers.anu.url = http://<anu-host>:8000/mcp` to `~/.hermes/config.yaml`
+5. Launches Hermes with `/go-to-anu "federated learning reviewer"`
+
+The Hermes agent then drives ANU itself: `anu_route` → enroll → exam →
+finalize → installs the issued credential as a local SKILL.
 
 Logs:
 

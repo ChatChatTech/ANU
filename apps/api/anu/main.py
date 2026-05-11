@@ -16,7 +16,9 @@ from anu.db import dispose_engine
 from anu.routers import (
     admission,
     audit,
+    bootstrap,
     catalog,
+    credentials,
     enroll,
     exam,
     health,
@@ -33,6 +35,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level.upper())
     logger.info("anu.startup", env=settings.environment, service=settings.service_name)
+
+    # Best-effort: register our svc surfaces on the local anet daemon.
+    # Failures are non-fatal; ANU's primary distribution is MCP + OpenAPI.
+    from anu.services.anet_client import register_with_anet
+
+    try:
+        result = await register_with_anet()
+        logger.info("anet.register", **result)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("anet.register.failed", error=str(exc))
+
     yield
     logger.info("anu.shutdown")
     await dispose_engine()
@@ -67,10 +80,19 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix=f"{api_v1}/catalog", tags=["catalog"])
     app.include_router(enroll.router, prefix=f"{api_v1}/enroll", tags=["enroll"])
     app.include_router(exam.router, prefix=f"{api_v1}/exam", tags=["exam"])
+    app.include_router(credentials.router, prefix=f"{api_v1}/credentials", tags=["credentials"])
     app.include_router(kg.router, prefix=f"{api_v1}/kg", tags=["kg"])
     app.include_router(services.router, prefix=f"{api_v1}/services", tags=["services"])
     app.include_router(studio.router, prefix=f"{api_v1}/studio", tags=["studio"])
     app.include_router(audit.router, prefix=f"{api_v1}/audit", tags=["audit"])
+
+    # Bootstrap (skill bundle + install shim).
+    app.include_router(bootstrap.router, prefix=f"{api_v1}/bootstrap", tags=["bootstrap"])
+
+    # Root-level /install.sh — proxy to the bootstrap shim for curl-friendliness.
+    @app.get("/install.sh", include_in_schema=False)
+    async def _root_install_sh():  # type: ignore[no-untyped-def]
+        return await bootstrap.serve_install_sh()
 
     # Well-known discovery endpoints for agents
     @app.get("/.well-known/ai-plugin.json", include_in_schema=False)

@@ -18,11 +18,50 @@ logger = structlog.get_logger()
 # ─── Tasks (Phase 0 stubs, real implementations land Phase 1) ────────────
 
 
-async def grade_exam_attempt(ctx: dict, attempt_id: str) -> dict:
-    """LLM-grade an exam attempt; write back decision + score."""
+async def grade_exam_attempt(ctx: dict, attempt_id: str, submission: str | None = None) -> dict:
+    """LLM-grade an exam attempt; return structured verdict.
+
+    The caller (API) persists the result back to the DB; this worker function
+    only does the LLM call so failures are isolated.
+    """
+    import httpx
+
+    from anu_worker.config import get_settings
+    from anu_worker.grader import grade_submission
+
     logger.info("worker.grade_exam_attempt.start", attempt_id=attempt_id)
-    # TODO: load attempt -> rubric -> Claude Sonnet 4.6 grading -> persist
-    return {"attempt_id": attempt_id, "decision": "stub"}
+    settings = get_settings()
+
+    # Pull attempt + exam contract from the API (worker shouldn't bind to the
+    # DB schema directly — keeps coupling loose).
+    async with httpx.AsyncClient(base_url=settings.api_internal_url, timeout=30) as c:
+        att_r = await c.get(f"/internal/exam-attempts/{attempt_id}")
+        att_r.raise_for_status()
+        attempt = att_r.json()
+
+    exam_body = attempt["exam"]
+    rubric = exam_body.get("semanticRubric", [])
+    passing = int(exam_body.get("passingScore", 60))
+    sub = submission or attempt.get("submission") or ""
+    high_stake = passing >= 80
+
+    verdict = await grade_submission(
+        rubric=rubric,
+        passing_score=passing,
+        submission=sub,
+        high_stake=high_stake,
+    )
+
+    return {
+        "attempt_id": attempt_id,
+        "overall_score": verdict.overall_score,
+        "decision": verdict.decision,
+        "dimensions": [d.model_dump() for d in verdict.dimensions],
+        "hard_fail_triggered": verdict.hard_fail_triggered,
+        "hard_fail_reasons": verdict.hard_fail_reasons,
+        "feedback_strengths": verdict.feedback_strengths,
+        "feedback_gaps": verdict.feedback_gaps,
+    }
 
 
 async def run_review_pipeline(ctx: dict, request_id: str) -> dict:
