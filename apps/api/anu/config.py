@@ -54,14 +54,22 @@ class Settings(BaseSettings):
     anet_daemon_url: str = "http://anet-daemon:3998"
     anet_token_file: Path = Path("/var/anet-data/api_token")
 
-    # External APIs
-    anthropic_api_key: SecretStr
+    # External APIs — ALL optional. ANU can boot and serve the LLM-free
+    # surfaces (admission, catalog, enroll, exam state machine, credential
+    # issuance for assertion-only exams) without any of these. Endpoints
+    # that need an LLM (semantic grading, review, tutor, studio) will fail
+    # cleanly with 503 when their respective key is missing.
+    anthropic_api_key: SecretStr | None = None
     anthropic_base_url: str = "https://api.anthropic.com"
     voyage_api_key: SecretStr | None = None
     cohere_api_key: SecretStr | None = None
     firecrawl_api_key: SecretStr | None = None
     e2b_api_key: SecretStr | None = None
     semantic_scholar_api_key: SecretStr | None = None
+
+    def llm_available(self) -> bool:
+        """True if at least one LLM provider key is configured."""
+        return self.anthropic_api_key is not None
 
     # Auth (Clerk)
     clerk_secret_key: SecretStr | None = None

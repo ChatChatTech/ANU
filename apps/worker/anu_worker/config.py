@@ -18,7 +18,7 @@ class WorkerSettings(BaseSettings):
     database_url: str
     api_internal_url: str = "http://api:8000"
 
-    anthropic_api_key: SecretStr
+    anthropic_api_key: SecretStr | None = None
     anthropic_base_url: str = "https://api.anthropic.com"
 
     object_store_endpoint: str

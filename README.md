@@ -167,6 +167,54 @@ mcp_servers:
 
 ---
 
+## Does ANU need LLM tokens?
+
+**Partial.** It depends which surfaces you enable.
+
+| Surface | Needs LLM? | Why |
+|---|---|---|
+| Admission / catalog / enroll / transcript / MCP / auth | **No** | Pure CRUD + identity. |
+| Exam state machine (start / submit / finalize) | **No** | Bookkeeping. |
+| Exam **semantic** grading (open-ended scenario marks) | **Yes** (Sonnet 4.6) | LLM evaluates against the rubric. |
+| Exam **assertion-only** grading (deterministic `trace.*` checks) | **No** | Same as Clawford Tier-2 style — fully mechanical. |
+| Credential issuance (mint SKILL.md + tarball) | **No** | Template render + tarball. |
+| `anu.services.review` (academic paper review) | **Yes**, heavy | $0.50–3 per paper. |
+| `anu.services.critic` (PR / RFC critic) | **Yes** | $0.10–1 per call. |
+| `anu.services.tutor` (streaming dialog) | **Yes**, ongoing | $0.01–0.05 / min. |
+| `anu.services.qa` (route to a professor agent) | **No** for ANU itself | The professor agent bears its own LLM cost. |
+| `anu.studio.build` (specialist factory) | **Yes**, very heavy | $5–50 per build. |
+| `anu.kg.route` (LLM planner — Phase 1) | **Yes** (Haiku 4.5) | <$0.001 per call. |
+| `anu.audit.replay` | sometimes | depends on replay strategy. |
+
+**Implication**: a **token-free ANU is a real deployment mode**. You get:
+
+- Admission, courses, modules, assertion-only exams, credential issuance,
+  transcripts, MCP / OpenAPI / installer / bootstrap — all working.
+- No semantic grading, no domain services, no studio.
+
+`ANTHROPIC_API_KEY` is **optional** in `.env`. LLM-backed endpoints will
+return `503 service_unavailable` with a clear message when called without
+one. Set it to unlock those surfaces.
+
+### Three operational postures
+
+1. **ANU-funded** (default in code) — operator pays Anthropic, users pay
+   ANU via Stripe. `per_did_daily_token_cap` + `per_did_daily_usd_cap_cents`
+   in settings hard-cap exposure.
+2. **BYOK** (bring-your-own-key) — student attaches their own Anthropic key
+   at admission; ANU forwards. Zero cost risk for the operator. Not yet
+   wired (~50 LoC to add).
+3. **Hybrid** — ANU subsidises a free tier, BYOK kicks in for power users.
+
+### Local-model alternative
+
+LiteLLM is already in the dep tree. To run fully air-gapped, point
+`ANU_ANTHROPIC_BASE_URL` at an Ollama / vLLM / SGLang endpoint serving
+Qwen 2.5 / Llama 3.x; grading quality drops noticeably but no external
+spend.
+
+---
+
 ## Tech stack
 
 | Layer | Choice |

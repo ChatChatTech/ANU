@@ -45,12 +45,25 @@ async def grade_exam_attempt(ctx: dict, attempt_id: str, submission: str | None 
     sub = submission or attempt.get("submission") or ""
     high_stake = passing >= 80
 
-    verdict = await grade_submission(
-        rubric=rubric,
-        passing_score=passing,
-        submission=sub,
-        high_stake=high_stake,
-    )
+    from anu_worker.grader import GraderUnavailable
+
+    try:
+        verdict = await grade_submission(
+            rubric=rubric,
+            passing_score=passing,
+            submission=sub,
+            high_stake=high_stake,
+        )
+    except GraderUnavailable as exc:
+        logger.warning("worker.grade_exam_attempt.no_llm", extra={"reason": str(exc)})
+        # If the exam was assertion-only it shouldn't have been enqueued for
+        # LLM grading at all. Treat as a config error, not a learner failure.
+        return {
+            "attempt_id": attempt_id,
+            "decision": "error",
+            "error": "llm_unavailable",
+            "message": str(exc),
+        }
 
     return {
         "attempt_id": attempt_id,

@@ -48,8 +48,17 @@ class GradeResult(BaseModel):
 # ─── Anthropic client ────────────────────────────────────────────────────
 
 
+class GraderUnavailable(RuntimeError):
+    """Raised when no LLM key is configured but a grading call was requested."""
+
+
 def _client() -> AsyncAnthropic:
     s = get_settings()
+    if s.anthropic_api_key is None:
+        raise GraderUnavailable(
+            "ANU_ANTHROPIC_API_KEY is not set. LLM grader disabled; "
+            "use assertion-only exam contracts to grade without LLM."
+        )
     return AsyncAnthropic(
         api_key=s.anthropic_api_key.get_secret_value(),
         base_url=s.anthropic_base_url,
