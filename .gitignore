@@ -1,0 +1,67 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# External research repos (cloned into Refs/ for study; not part of our product)
+Refs/
+
+# Claude CLI session artefacts
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+.tox/
+
+# Node
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+.eslintcache
+
+# Docker
+*.tar.gz
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Local data (mounted-out from volumes during dev)
+anet-data/
+postgres-data/
+minio-data/
+redis-data/
+
+# Secrets / keys (never commit)
+*.pem
+*.key
+*.crt
+.secrets/
+
+# Auto-generated
+alembic/versions/*.py
+!alembic/versions/.gitkeep

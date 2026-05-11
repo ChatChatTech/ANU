@@ -1,0 +1,43 @@
+# OpenTelemetry Collector — dev configuration.
+# Production switches the exporter to Grafana Cloud / Honeycomb.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+    spike_limit_mib: 100
+
+exporters:
+  debug:
+    verbosity: basic
+  # Uncomment + set OTLP_ENDPOINT to forward to Grafana Cloud / Honeycomb.
+  # otlphttp/cloud:
+  #   endpoint: ${env:OTLP_CLOUD_ENDPOINT}
+  #   headers:
+  #     authorization: ${env:OTLP_CLOUD_AUTH}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]

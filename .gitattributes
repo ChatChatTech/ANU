@@ -1,0 +1,23 @@
+# Force LF line endings everywhere — avoids CRLF/LF flapping for cross-platform devs.
+* text=auto eol=lf
+
+# Treat shell + python + yaml as text always.
+*.sh    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.toml  text eol=lf
+*.md    text eol=lf
+
+# Lockfiles — keep linguist out of them and don't diff.
+*.lock     -diff linguist-generated=true
+uv.lock    -diff linguist-generated=true
+package-lock.json -diff linguist-generated=true
+
+# Binaries — git should treat as binary.
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.pdf      binary
+*.zip      binary
+*.tar.gz   binary
