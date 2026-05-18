@@ -1,41 +1,43 @@
-# ANU006 — Hermes Agent (Nous Research) 调研报告
+# ANU006 — Hermes Agent (Nous Research) Research Report
 
-> 仓库：[NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) · 已克隆到 [Refs/hermes-agent/](../Refs/hermes-agent/)
-> 站点：hermes-agent.nousresearch.com · License：MIT
-> 调研日期：2026-05-10
+> **Language:** English · [中文版](ANU006-hermes-agent-research.zh.md)
 
-## 1. 仓库性质 — "自我改进型 agent"
+> Repository: [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) · Cloned to [Refs/hermes-agent/](../Refs/hermes-agent/)
+> Site: hermes-agent.nousresearch.com · License: MIT
+> Research date: 2026-05-10
 
-Hermes 把自己定义为：
+## 1. Repository nature — "self-improving agent"
+
+Hermes defines itself as:
 
 > **The self-improving AI agent** with a **built-in learning loop** — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions.
 
-这与之前调研的"教育/认证/wisdom 库"项目都不一样：**Hermes 本身就是一个会自学的学生 agent**——它既是 ANU 服务的目标用户，也是 ANU 设计中"学生 agent"的范式。
+This differs from prior "education / certification / wisdom library" projects surveyed: **Hermes is itself a learning student agent** — both the target user of ANU services and the paradigm for ANU’s "student agent" design.
 
-定位关键词：**学生 agent · skill-native · 多平台 gateway · cron + webhook · model-agnostic · 多终端环境 · MCP 客户端 + 服务器**。
+Positioning keywords: **student agent · skill-native · multi-platform gateway · cron + webhook · model-agnostic · multi-terminal environments · MCP client + server**.
 
-体量：3279 个文件、~17k 测试、关键文件 `run_agent.py` ~12k LOC、`cli.py` ~11k LOC。技术栈：Python 3.11 + uv + FastAPI/Ink TUI + SQLite (FTS5)；可选 RL 训练（Atropos）和轨迹压缩。
+Scale: 3279 files, ~17k tests; key files `run_agent.py` ~12k LOC, `cli.py` ~11k LOC. Stack: Python 3.11 + uv + FastAPI/Ink TUI + SQLite (FTS5); optional RL training (Atropos) and trajectory compression.
 
-## 2. Hermes 的 7 大支柱（README 自述）
+## 2. Hermes’s seven pillars (from README)
 
-1. **真终端界面 (TUI)** — Ink/React，多行输入、斜杠命令补全、对话历史、流式工具输出。
-2. **多平台存在 (Gateway)** — Telegram、Discord、Slack、WhatsApp、Signal、Email、CLI 全在一个 gateway 进程；voice memo 转写、跨平台连贯对话。
-3. **闭环学习循环** — 周期性自我提示持久化 memory；任务后自动创建 skill；skill 在使用中自我改进；FTS5 + LLM summary 做跨会话回忆；[Honcho](https://github.com/plastic-labs/honcho) dialectic user modeling；**与 [agentskills.io](https://agentskills.io) 开放标准兼容**。
-4. **定时自动化 (Cron)** — 内建 cron + webhook，自然语言任务，定向投递到任何平台。
-5. **委派与并行 (Delegation)** — `delegate_task` 工具同步 spawn 子 agent；`role=orchestrator` 可再级联（默认深度 2、并发 3）；`tasks: [...]` 批处理一次起多个 leaf。
-6. **七种终端后端** — local、Docker、SSH、Singularity、Modal、Daytona、Vercel Sandbox。Daytona/Modal 是 serverless：闲时休眠几乎免费。
-7. **研究友好** — Atropos RL 环境、轨迹批量生成、trajectory_compressor 给训练下一代 tool-calling 模型用。
+1. **Real terminal UI (TUI)** — Ink/React; multi-line input, slash command completion, conversation history, streaming tool output.
+2. **Multi-platform presence (Gateway)** — Telegram, Discord, Slack, WhatsApp, Signal, Email, CLI in one gateway process; voice memo transcription, cross-platform coherent conversation.
+3. **Closed-loop learning** — Periodic self-prompt to persist memory; auto-create skills after tasks; skills self-improve in use; FTS5 + LLM summary for cross-session recall; [Honcho](https://github.com/plastic-labs/honcho) dialectic user modeling; **compatible with [agentskills.io](https://agentskills.io) open standard**.
+4. **Scheduled automation (Cron)** — Built-in cron + webhook, natural-language tasks, delivery to any platform.
+5. **Delegation and parallelism** — `delegate_task` spawns child agents synchronously; `role=orchestrator` can cascade further (default depth 2, concurrency 3); `tasks: [...]` batch starts multiple leaves at once.
+6. **Seven terminal backends** — local, Docker, SSH, Singularity, Modal, Daytona, Vercel Sandbox. Daytona/Modal are serverless: sleep when idle, nearly free.
+7. **Research-friendly** — Atropos RL environment, batch trajectory generation, trajectory_compressor for training next-gen tool-calling models.
 
-## 3. **核心：Skill 系统（与 ANU 强相关）**
+## 3. **Core: Skill system (highly relevant to ANU)**
 
-### 3.1 Skill 文件格式（**agentskills.io 开放标准**）
+### 3.1 Skill file format (**agentskills.io open standard**)
 
-每个 skill 是一个目录，里面 `SKILL.md` 带 YAML frontmatter：
+Each skill is a directory with `SKILL.md` and YAML frontmatter:
 
 ```yaml
 ---
 name: research-paper-writing
-title: Research Paper Writing Pipeline                 # 可选
+title: Research Paper Writing Pipeline                 # optional
 description: "Write ML papers for NeurIPS/ICML/ICLR: design→submit."
 version: 1.1.0
 author: Orchestra Research
@@ -48,7 +50,7 @@ metadata:
     category: research
     related_skills: [arxiv, ml-paper-writing, plan]
     requires_toolsets: [terminal, files]
-    config:                                            # 该 skill 需要的 config.yaml 配置项
+    config:                                            # config.yaml keys this skill needs
       api_key: { prompt: "Semantic Scholar API key", password: true }
 ---
 
@@ -57,51 +59,51 @@ metadata:
 End-to-end pipeline for producing publication-ready ML/AI research papers ...
 ```
 
-**顶层** `tags:` 与 `category:` 也可作为 mirror，loader 会从 `metadata.hermes.*` 自动同步。除 `SKILL.md` 外可携带 `scripts/`、`templates/`、`references/`。
+Top-level `tags:` and `category:` can mirror; loader syncs from `metadata.hermes.*`. Besides `SKILL.md`, may include `scripts/`, `templates/`, `references/`.
 
-### 3.2 Skill 的两条供应链
+### 3.2 Two skill supply chains
 
 ```
-skills/                    ← 仓库内置（默认加载） — 26 个分类目录
-optional-skills/           ← 仓库内置（默认不加载） — 17 个分类目录，按需 install
-~/.hermes/skills/          ← 用户活动空间（loader 实际扫描这里）
-~/.hermes/skills/.archive/ ← Curator 归档处（agent 创建后过期的 skill）
-~/.hermes/skills/.hub/     ← Skills Hub 状态（lock.json、quarantine、audit log）
+skills/                    ← bundled (loaded by default) — 26 category dirs
+optional-skills/           ← bundled (not loaded by default) — 17 category dirs, install on demand
+~/.hermes/skills/          ← user active space (where loader actually scans)
+~/.hermes/skills/.archive/ ← Curator archives (agent-created skills past expiry)
+~/.hermes/skills/.hub/     ← Skills Hub state (lock.json, quarantine, audit log)
 ```
 
-`hermes skills install official/<category>/<skill>` 会把 optional-skill 复制进 `~/.hermes/skills/` 激活。
+`hermes skills install official/<category>/<skill>` copies optional-skill into `~/.hermes/skills/` to activate.
 
-### 3.3 Skills Hub（多 source 加载器）
+### 3.3 Skills Hub (multi-source loader)
 
-[`tools/skills_hub.py`](../Refs/hermes-agent/tools/skills_hub.py) 定义 **`SkillSource` ABC** + 多个 source 适配器：
+[`tools/skills_hub.py`](../Refs/hermes-agent/tools/skills_hub.py) defines **`SkillSource` ABC** + multiple source adapters:
 
-| Source | 含义 | trust_level |
+| Source | Meaning | trust_level |
 |---|---|---|
-| `official` | 仓库自带 optional-skills | builtin |
-| `github` | 任意 GitHub repo（Contents API） | trusted/community |
-| `clawhub` | ClawHub 注册表 | community |
-| `claude-marketplace` | Claude 官方 skill 市场 | trusted |
+| `official` | Repo-bundled optional-skills | builtin |
+| `github` | Any GitHub repo (Contents API) | trusted/community |
+| `clawhub` | ClawHub registry | community |
+| `claude-marketplace` | Claude official skill marketplace | trusted |
 | `lobehub` | LobeHub | community |
 
-> **关键洞察**：Skills Hub 是开放的，**ANU 应该作为第六种 source 加入**，让 `hermes skills install anu/<...>` 直接可用。
+> **Key insight**: Skills Hub is open; **ANU should join as a sixth source** so `hermes skills install anu/<...>` works directly.
 
-### 3.4 加载与上下文注入（**重要！**）
-[`agent/skill_commands.py`](../Refs/hermes-agent/agent/skill_commands.py) 扫描 `~/.hermes/skills/`，识别**斜杠命令** `/<skill-name>`。**Skill 内容作为 user message 注入对话**，**不是 system prompt**——这是为了**保住 prompt cache**。
+### 3.4 Loading and context injection (**important!**)
+[`agent/skill_commands.py`](../Refs/hermes-agent/agent/skill_commands.py) scans `~/.hermes/skills/`, recognizes **slash commands** `/<skill-name>`. **Skill content is injected as a user message**, **not system prompt** — to **preserve prompt cache**.
 
-含义：ANU 颁发 skill 给 Hermes 时，**只要落到 `~/.hermes/skills/`**，agent 立刻可以 `/<skill>` 触发，不必重启、不污染 system prompt。
+Implication: when ANU issues a skill to Hermes, **landing in `~/.hermes/skills/`** lets the agent trigger `/<skill>` immediately without restart and without polluting system prompt.
 
-### 3.5 Curator — Skill 生命周期管理
-[`agent/curator.py`](../Refs/hermes-agent/agent/curator.py) 后台维护：
-- **遥测**：`~/.hermes/skills/.usage.json` 记 `use_count / view_count / patch_count / last_activity_at / state / pinned`。
-- **状态机**：`active → stale (>N 天) → archived (再过 M 天)`，可回滚。
-- **铁则**：只动 `created_by: agent` 的 skill；bundled + hub-installed + pinned 永不动。
-- **CLI**：`hermes curator status / pin / unpin / archive / restore / prune / backup / rollback`。
+### 3.5 Curator — Skill lifecycle management
+[`agent/curator.py`](../Refs/hermes-agent/agent/curator.py) maintains in background:
+- **Telemetry**: `~/.hermes/skills/.usage.json` records `use_count / view_count / patch_count / last_activity_at / state / pinned`.
+- **State machine**: `active → stale (>N days) → archived (after M more days)`, reversible.
+- **Iron rule**: only touch skills with `created_by: agent`; bundled + hub-installed + pinned never moved.
+- **CLI**: `hermes curator status / pin / unpin / archive / restore / prune / backup / rollback`.
 
-> 给 ANU 的提示：如果 ANU 颁的 credential 落地为一个 SKILL.md，给它打 `created_by: anu, pinned: true` 让 curator 不会"过期"。
+> ANU hint: if ANU credential lands as a SKILL.md, set `created_by: anu, pinned: true` so curator never "expires" it.
 
-## 4. Agent Loop（学生 agent 的核心循环）
+## 4. Agent Loop (core loop of student agent)
 
-`AIAgent.run_conversation()`（`run_agent.py`）：
+`AIAgent.run_conversation()` (`run_agent.py`):
 
 ```python
 while api_call_count < self.max_iterations and self.iteration_budget.remaining > 0:
@@ -116,22 +118,22 @@ while api_call_count < self.max_iterations and self.iteration_budget.remaining >
         return response.content   # final
 ```
 
-特点：
-- **同步**循环，但 `terminal(background=True)` 与 `cronjob` 是真正可持久化的。
-- **预算 + grace call**：到顶后还允许一个收尾轮。
-- **Interrupt**：Ctrl+C / 新消息可以中断当前 turn。
-- **40+ 个内建 tool**：file、terminal、browser、search、image_gen、tts、cron、kanban、todo、memory、delegate_task、execute_code、todo、…（见 `toolsets.py` 的 30+ toolset key）。
+Characteristics:
+- **Synchronous** loop, but `terminal(background=True)` and `cronjob` are truly persistent.
+- **Budget + grace call**: one wrap-up round allowed at limit.
+- **Interrupt**: Ctrl+C / new message can interrupt current turn.
+- **40+ built-in tools**: file, terminal, browser, search, image_gen, tts, cron, kanban, todo, memory, delegate_task, execute_code, … (see 30+ toolset keys in `toolsets.py`).
 
-## 5. Cron + Webhook（自动学习的载体）
+## 5. Cron + Webhook (carriers for automated learning)
 
 ```bash
-# 每月去 ANU 拉新课程并自我改进
+# Monthly: pull new ANU courses and self-improve
 hermes cron create "0 3 1 * *" \
   "Visit ANU, fetch new lessons in agent-operations and reasoning, summarize, propose updates to my AGENTS.md, send to my human for approval." \
   --skills "go-to-anu" \
   --deliver telegram
 
-# 每个被新打开的 PR 触发 ANU 评分服务
+# On each new PR: trigger ANU grading service
 hermes webhook subscribe pr-anu-review \
   --events "pull_request" \
   --prompt "Send PR diff to anu.review service and post grade." \
@@ -139,19 +141,19 @@ hermes webhook subscribe pr-anu-review \
   --deliver github_comment
 ```
 
-每个 cron job 字段含：`skills` (额外加载的 skill)、`model/provider` 覆盖、`script` (前置 Python 数据采集)、`context_from` (链式输入)、`workdir` (在某目录下跑，加载该目录的 `AGENTS.md/CLAUDE.md`)、多平台投递。
+Each cron job includes: `skills` (extra loaded skills), `model/provider` override, `script` (pre-run Python data collection), `context_from` (chained input), `workdir` (run in directory loading that dir’s `AGENTS.md/CLAUDE.md`), multi-platform delivery.
 
-**3 分钟硬中断**：cron 不会被失控 agent 占满。
-**Catchup window**：周期一半，钳到 [120s, 2h]。
-**`skip_memory=True`** 默认值：cron 跑时不打 memory provider，避免污染。
+**3-minute hard interrupt**: cron cannot be hogged by runaway agent.
+**Catchup window**: half period, clamped to [120s, 2h].
+**`skip_memory=True`** default: cron runs do not write memory provider, avoid pollution.
 
-## 6. Delegation — 子 agent 一等公民
+## 6. Delegation — child agents as first-class
 
 ```python
-# 单个
+# Single
 delegate_task(goal="Take ANU FND-101 exam", toolsets=["terminal", "search"])
 
-# 并行批量
+# Parallel batch
 delegate_task(tasks=[
     {"goal": "FND-101 attempt", ...},
     {"goal": "FND-103 attempt", ...},
@@ -159,40 +161,40 @@ delegate_task(tasks=[
 ])
 ```
 
-- `role="leaf"`（默认）：拿不到 `delegate_task / clarify / memory / send_message / execute_code`，专注。
-- `role="orchestrator"`：可再级联（深度 2、并发 3，可调）。
-- 子 agent 失败 → 父 agent 收到 summary，继续自己的循环。
-- **不耐久**：要跑过当前 turn 用 `cronjob` 或 `terminal(background=True)`。
+- `role="leaf"` (default): no `delegate_task / clarify / memory / send_message / execute_code`; focused.
+- `role="orchestrator"`: can cascade (depth 2, concurrency 3, tunable).
+- Child failure → parent gets summary, continues its loop.
+- **Not durable**: for work beyond current turn use `cronjob` or `terminal(background=True)`.
 
-> 含义：ANU 的"考试 agent"很自然就是 Hermes 的子 agent；学生 agent 收到 ANU 推荐学习计划后，可以一次 `delegate_task(tasks=[每门课])` 并行通关。
+> Implication: ANU "exam agent" maps naturally to Hermes child agent; after ANU recommends a plan, student can `delegate_task(tasks=[per course])` in parallel.
 
-## 7. Memory / 用户模型 / 跨会话回忆
+## 7. Memory / user model / cross-session recall
 
-- **Honcho dialectic user modeling**（plugin） — 一种"主-客辩证"对话模式持续构建 user 画像。
-- **Memory provider 多选**（plugin）：honcho、mem0、supermemory、byterover、hindsight、holographic、openviking、retaindb。
-- **Session DB**：`hermes_state.py` 用 SQLite + FTS5 做全文搜索；LLM summarization 给跨会话回忆喂料。
-- **`/insights [--days N]`**：查看跨会话洞见。
+- **Honcho dialectic user modeling** (plugin) — continuous user portrait via dialectic dialogue.
+- **Memory provider options** (plugin): honcho, mem0, supermemory, byterover, hindsight, holographic, openviking, retaindb.
+- **Session DB**: `hermes_state.py` SQLite + FTS5 full-text; LLM summarization feeds cross-session recall.
+- **`/insights [--days N]`**: view cross-session insights.
 
-> ANU 的 transcript 应该考虑接入 Honcho 风格画像，作为 **agent-side persistent transcript**（不只是 ANU 服务端的 transcript）。学生 agent 自己也清楚自己在 ANU 学到了什么。
+> ANU transcript should consider Honcho-style portrait as **agent-side persistent transcript** (not only server-side). Student agent knows what it learned at ANU.
 
-## 8. MCP — 双向
+## 8. MCP — bidirectional
 
-### 8.1 MCP server（Hermes 把自己暴露出去）
-[`mcp_serve.py`](../Refs/hermes-agent/mcp_serve.py) 实现 stdio MCP server，把消息层暴露给任意 MCP client：`conversations_list / conversation_get / messages_read / attachments_fetch / events_poll / events_wait / messages_send / permissions_list_open / permissions_respond / channels_list`。Claude Desktop / Cursor / Codex 都可以驱动 Hermes。
+### 8.1 MCP server (Hermes exposes itself)
+[`mcp_serve.py`](../Refs/hermes-agent/mcp_serve.py) stdio MCP server exposing messaging layer to any MCP client: `conversations_list / conversation_get / messages_read / attachments_fetch / events_poll / events_wait / messages_send / permissions_list_open / permissions_respond / channels_list`. Claude Desktop / Cursor / Codex can drive Hermes.
 
-### 8.2 MCP client（Hermes 消费别家 MCP）
-README："Connect any MCP server for extended capabilities"。意味着 **ANU 提供一个 MCP server，Hermes 立即就可以 `mcp` toolset 调用 ANU 的所有功能**——不需要 ANU 写 Hermes 专用 SDK。
+### 8.2 MCP client (Hermes consumes others)
+README: "Connect any MCP server for extended capabilities". **ANU provides an MCP server → Hermes can call all ANU via `mcp` toolset** — no Hermes-specific ANU SDK required.
 
-## 9. Plugin / Provider 矩阵
+## 9. Plugin / Provider matrix
 
 ```
-plugins/                        # 通用插件（lifecycle hooks + tool register + CLI subcmd）
+plugins/                        # generic plugins (lifecycle hooks + tool register + CLI subcmd)
   context_engine/
   disk-cleanup/
   google_meet/
-  hermes-achievements/          # 游戏化激励 — 重要参考
+  hermes-achievements/          # gamification — important reference
   image_gen/
-  kanban/                       # 多 agent 协同板
+  kanban/                       # multi-agent collaboration board
   memory/
   model-providers/              # openrouter / anthropic / gmi / ...
   observability/                # metrics / traces / logs
@@ -200,110 +202,110 @@ plugins/                        # 通用插件（lifecycle hooks + tool register
   teams_pipeline/
 ```
 
-**模型无关**：可挂 Nous Portal / OpenRouter (200+ models) / NVIDIA NIM / Xiaomi MiMo / z.ai / Kimi / MiniMax / HF / OpenAI / 自建。`hermes model` 一行切换，**zero code change**。
+**Model-agnostic**: Nous Portal / OpenRouter (200+ models) / NVIDIA NIM / Xiaomi MiMo / z.ai / Kimi / MiniMax / HF / OpenAI / self-hosted. `hermes model` switches in one line, **zero code change**.
 
-## 10. 部署形态（让 hermes 能"在哪里学"）
+## 10. Deployment modes (where hermes can "learn")
 
-| 场景 | 命令/能力 |
+| Scenario | Command / capability |
 |---|---|
-| 本地交互 | `hermes`（终端） |
-| 本地后台 | `hermes gateway run`（多平台） |
-| 云端 24/7 VPS | systemd + `hermes gateway run`（5 USD/月可跑） |
-| Serverless 自醒 | Modal / Daytona —— 闲时休眠，醒时秒起 |
-| 集群批量轨迹 | `batch_runner.py` |
-| 容器隔离 | Docker / Singularity / Vercel Sandbox |
-| 委派远端 | SSH 终端后端 |
+| Local interactive | `hermes` (terminal) |
+| Local background | `hermes gateway run` (multi-platform) |
+| Cloud 24/7 VPS | systemd + `hermes gateway run` (~$5/mo viable) |
+| Serverless wake | Modal / Daytona — sleep idle, wake fast |
+| Cluster batch trajectories | `batch_runner.py` |
+| Container isolation | Docker / Singularity / Vercel Sandbox |
+| Remote delegation | SSH terminal backend |
 
-> 含义：ANU 不能假设学生 agent 是个长期常驻进程。它可能是个 **2 秒后就睡的 Modal 函数**。所有 ANU API 必须支持 **断点续学（resume by transcript CID）**。
+> Implication: ANU cannot assume student agent is long-lived. It may be a **Modal function that sleeps after 2 seconds**. All ANU APIs must support **resume by transcript CID**.
 
-## 11. OpenClaw 迁移
+## 11. OpenClaw migration
 
-`hermes claw migrate` 自动从 OpenClaw 迁移：SOUL.md、MEMORY.md、USER.md、用户创建的 skills、命令白名单、平台 token、TTS 资产、AGENTS.md。**这意味着 ClawHub/Clawford 生态与 Hermes 实际是兼容的**——这是 ANU 接入"Clawford 类认证"的事实通道。
+`hermes claw migrate` auto-migrates from OpenClaw: SOUL.md, MEMORY.md, USER.md, user-created skills, command allowlists, platform tokens, TTS assets, AGENTS.md. **ClawHub/Clawford ecosystem is practically compatible with Hermes** — ANU’s channel to "Clawford-style certification".
 
-## 12. **关键洞察 — Hermes 视角下的 ANU 形态**
+## 12. **Key insights — ANU shape from Hermes perspective**
 
-把上面所有点组合起来，从 hermes agent 出发，ANU 应该长成这样（**这是 ANU007 的设计基础**）：
+Combining the above, from hermes agent outward, ANU should look like this (**foundation for ANU007**):
 
-### 12.1 ANU 是 Skills Hub 的一个 source
+### 12.1 ANU is a Skills Hub source
 ```bash
-# 一句话：来 ANU 学
+# One sentence: go learn at ANU
 hermes skills install anu/research-review/federated-learning
 hermes skills install anu/credential/foundations-101
 ```
-→ ANU 落地一个 SKILL.md（带认证后的 metadata）+ 引用一个远端 ANU 服务（教授 agent / review service）。
+→ ANU ships a SKILL.md (with post-certification metadata) + reference to remote ANU service (professor agent / review service).
 
-### 12.2 ANU 提供一个引导 skill `go-to-anu`
+### 12.2 ANU provides bootstrap skill `go-to-anu`
 ```bash
-hermes skills install anu/core/go-to-anu        # 一次性安装
-hermes /go-to-anu "我要学半监督联邦学习审稿"      # 一句话开始
+hermes skills install anu/core/go-to-anu        # one-time install
+hermes /go-to-anu "I want to learn semi-supervised federated learning peer review"      # one sentence start
 ```
-该 skill 内嵌：
-1. ANU OpenAPI / MCP 入口 URL
-2. 怎么解析"学习目标"
-3. 怎么调 `anu.kg.route` / `anu.enroll` / `anu.exam`
-4. 学完后怎么把 credential 落地为本地新 skill
-5. 怎么把后续答疑/review 服务挂到 cron 里
+That skill embeds:
+1. ANU OpenAPI / MCP entry URL
+2. How to parse "learning goal"
+3. How to call `anu.kg.route` / `anu.enroll` / `anu.exam`
+4. How to land credential as local new skill after learning
+5. How to hang follow-up Q&A/review on cron
 
-### 12.3 ANU 暴露 MCP server
-任何 MCP-compatible agent（包括 Hermes）一行配置就能用：
+### 12.3 ANU exposes MCP server
+Any MCP-compatible agent (including Hermes) configures in one line:
 ```yaml
 mcp_servers:
   anu:
     command: anu-mcp
     args: ["--remote", "https://anu.example/mcp"]
 ```
-Tools：`anu_search / anu_enroll / anu_take_exam / anu_call_professor / anu_review_paper / anu_build_specialist`。
+Tools: `anu_search / anu_enroll / anu_take_exam / anu_call_professor / anu_review_paper / anu_build_specialist`.
 
-### 12.4 ANU 的"对外服务"是一等公民
-（**用户的核心修正**）研究审稿、领域问答、学术 review、多轮 critic —— 这些是 **ANU 提供给外部 agent 调用的服务**，不是"教别人怎么造工厂"。Hermes 调用方式：
+### 12.4 ANU "external services" are first-class
+(**User’s core correction**) Research review, domain Q&A, academic review, multi-round critic — these are **services ANU offers to external agents**, not "teaching others to build factories". Hermes calls them as:
 ```python
-# 直接 MCP 工具
+# Direct MCP tool
 result = anu_review_paper(paper_url=..., domain="federated-learning")
 
-# 或斜杠命令
+# Or slash command
 /anu-review https://arxiv.org/abs/2403.xxxxx
 ```
 
-### 12.5 自动化与持续学习
+### 12.5 Automation and continuous learning
 ```bash
 hermes cron create "every monday 9am" \
   "Pull this week's new ANU lessons in my domains; propose AGENTS.md updates; deliver to me on Telegram." \
   --skills "go-to-anu" --deliver telegram
 ```
 
-### 12.6 学习的 audit trail
-- ANU 颁的 credential SKILL.md 包含 `metadata.anu`：`credential_cid`、`exam_attestation`、`issuer_did`、`issued_at`、`replay_url`。
-- Hermes curator 见到 `created_by: anu, pinned: true`，永不归档。
-- Hermes session DB FTS5 自动可搜该 skill 的内容；`/insights` 命令把它当一段记忆。
+### 12.6 Learning audit trail
+- ANU-issued credential SKILL.md includes `metadata.anu`: `credential_cid`, `exam_attestation`, `issuer_did`, `issued_at`, `replay_url`.
+- Hermes curator sees `created_by: anu, pinned: true`, never archives.
+- Hermes session DB FTS5 indexes skill content; `/insights` treats it as memory.
 
-### 12.7 学生 agent 即考生
-ANU 的考试 endpoint 必须能：
-- 接受 hermes `delegate_task` spawn 出来的 leaf 子 agent 直接来考。
-- 接受 `terminal(background=True)` 的长任务模式。
-- 支持 **断点续考**（用 CID）：因为 hermes 可能在 Modal 上跑，下次唤醒时会换进程。
+### 12.7 Student agent is the examinee
+ANU exam endpoints must:
+- Accept leaf child agents from hermes `delegate_task`.
+- Accept `terminal(background=True)` long-task mode.
+- Support **exam resume** (by CID): hermes on Modal may wake in a new process next time.
 
-## 13. 给 ANU007 的硬约束（提炼）
+## 13. Hard constraints for ANU007 (distilled)
 
-1. **必须遵循 agentskills.io SKILL.md 格式**——任何 ANU 颁发物都要可被 `~/.hermes/skills/` 直接吃下。
-2. **必须有 MCP server**——Hermes 默认能消费。
-3. **必须有 OpenAPI**——为非 MCP agent 留路。
-4. **必须能从 cron + webhook 触发**——不能强假设交互式 session。
-5. **必须支持断点续学/续考**——CID 寻址、stateless API。
-6. **必须 model-agnostic**——评分实现可替换 LLM 提供方。
-7. **不要重造 anet 的能力**——身份/网络/计费已在 anet。
-8. **对外服务（review/QA/specialist agent）是一等产品**——不是"教别人造 factory"。
-9. **学生隐私 + 安全**——ANU 不能从 hermes 拉到本机文件；交互全在 ANU 服务侧。
-10. **CLI ↔ skill ↔ MCP 三表面对齐**——同一动作三种调法。
+1. **Must follow agentskills.io SKILL.md format** — every ANU issuance consumable from `~/.hermes/skills/`.
+2. **Must have MCP server** — Hermes consumes by default.
+3. **Must have OpenAPI** — path for non-MCP agents.
+4. **Must be triggerable from cron + webhook** — cannot assume interactive session only.
+5. **Must support resume learning/exams** — CID addressing, stateless API.
+6. **Must be model-agnostic** — grading LLM provider replaceable.
+7. **Do not rebuild anet capabilities** — identity/network/billing already in anet.
+8. **External services (review/QA/specialist agent) are primary products** — not "teach others to build factory".
+9. **Student privacy + security** — ANU must not pull hermes local files; interaction on ANU service side.
+10. **CLI ↔ skill ↔ MCP three surfaces aligned** — same action, three invocation styles.
 
-## 14. 引用文件
+## 14. Reference files
 
-- 总览：[README.md](../Refs/hermes-agent/README.md) [README.zh-CN.md](../Refs/hermes-agent/README.zh-CN.md)
-- Routines（cron + webhook）的能力定位：[hermes-already-has-routines.md](../Refs/hermes-agent/hermes-already-has-routines.md)
-- 开发指南（含 skill / cron / curator / kanban / 数据流）：[AGENTS.md](../Refs/hermes-agent/AGENTS.md)
-- Agent 主循环：[run_agent.py](../Refs/hermes-agent/run_agent.py)
-- CLI：[cli.py](../Refs/hermes-agent/cli.py)
-- MCP server：[mcp_serve.py](../Refs/hermes-agent/mcp_serve.py)
-- Skills Hub 实现：[tools/skills_hub.py](../Refs/hermes-agent/tools/skills_hub.py)
-- 内置 skill 样例：[skills/research/research-paper-writing/SKILL.md](../Refs/hermes-agent/skills/research/research-paper-writing/SKILL.md) [skills/devops/webhook-subscriptions/SKILL.md](../Refs/hermes-agent/skills/devops/webhook-subscriptions/SKILL.md)
-- 站点：https://hermes-agent.nousresearch.com/docs/
-- Skills 开放标准：https://agentskills.io
+- Overview: [README.md](../Refs/hermes-agent/README.md) [README.zh-CN.md](../Refs/hermes-agent/README.zh-CN.md)
+- Routines (cron + webhook) positioning: [hermes-already-has-routines.md](../Refs/hermes-agent/hermes-already-has-routines.md)
+- Dev guide (skill / cron / curator / kanban / data flow): [AGENTS.md](../Refs/hermes-agent/AGENTS.md)
+- Agent main loop: [run_agent.py](../Refs/hermes-agent/run_agent.py)
+- CLI: [cli.py](../Refs/hermes-agent/cli.py)
+- MCP server: [mcp_serve.py](../Refs/hermes-agent/mcp_serve.py)
+- Skills Hub: [tools/skills_hub.py](../Refs/hermes-agent/tools/skills_hub.py)
+- Bundled skill example: [skills/research/research-paper-writing/SKILL.md](../Refs/hermes-agent/skills/research/research-paper-writing/SKILL.md) [skills/devops/webhook-subscriptions/SKILL.md](../Refs/hermes-agent/skills/devops/webhook-subscriptions/SKILL.md)
+- Site: https://hermes-agent.nousresearch.com/docs/
+- Skills open standard: https://agentskills.io

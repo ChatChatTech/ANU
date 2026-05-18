@@ -1,89 +1,91 @@
-# ANU004 — research-review-skill-factory 调研报告
+# ANU004 — research-review-skill-factory Research
 
-> 仓库：[inksong/research-review-skill-factory](https://github.com/inksong/research-review-skill-factory) · 已克隆到 [Refs/research-review-skill-factory/](../Refs/research-review-skill-factory/)
-> 包版本：1.1.1 · License：MIT-0
-> 调研日期：2026-05-10
+> **Language:** English · [中文版](ANU004-research-review-skill-factory.zh.md)
 
-## 1. 仓库性质与定位
+> Repository: [inksong/research-review-skill-factory](https://github.com/inksong/research-review-skill-factory) · Cloned to [Refs/research-review-skill-factory/](../Refs/research-review-skill-factory/)
+> Package version: 1.1.1 · License: MIT-0
+> Research date: 2026-05-10
 
-`research-review-skill-factory` 是一个**元 skill (meta-skill)**：它不直接审稿，而是**为某一研究领域（领域 + 问题族 + 方法族）生成一个专属的"领域审稿 skill"**（child skill）；child skill 才是用来审具体论文的。
+## 1. Repository Nature and Positioning
 
-这是一种典型的"**skill 工厂**"模式——agent 用自然语言描述需求 → 自动跑证据流水线 → 输出可分发的 child skill 包（如 `federated-learning-reviewer-v1.0.1.zip`）。
+`research-review-skill-factory` is a **meta skill**: it does not review papers directly, but **generates a domain-specific "domain review skill" (child skill)** for a research area (domain + problem family + method family); the child skill is what reviews concrete papers.
 
-**运行环境**：Codex（OpenAI Codex）。把 `research-review-skill-factory-main.zip` 上传到 Codex 项目的资料区，然后用自然语言指令调用即可。
+This is a classic **"skill factory"** pattern—agent describes needs in natural language → automated evidence pipeline runs → outputs a distributable child skill package (e.g. `federated-learning-reviewer-v1.0.1.zip`).
 
-## 2. 工作流：5 层 + 8 步
+**Runtime environment**: Codex (OpenAI Codex). Upload `research-review-skill-factory-main.zip` to the Codex project materials area, then invoke via natural language instructions.
 
-> 把领域审稿能力从"静态模板"升级为"可审计的证据流水线"。
+## 2. Workflow: 5 Layers + 8 Steps
 
-**5 层架构**（README "核心设计思想"）：
+> Elevates domain review capability from "static template" to "auditable evidence pipeline."
+
+**5-layer architecture** (README "Core Design Philosophy"):
 
 ```
-1. 静态领域画像        problem family / method family / theory / baselines / metrics / target venues
+1. Static domain profile     problem family / method family / theory / baselines / metrics / target venues
                                        ▼
-2. 证据门控 (gate)     OpenReview-first: 每领域 ≥20 篇近 3 年含公开 review note 的论文
+2. Evidence gate             OpenReview-first: ≥20 papers per domain in last 3 years with public review notes
                                        ▼
-3. 可替换样本对照模块   FALLBACK：高/一般 sample contrastive 审稿品味建模（不是 contrastive learning！）
+3. Replaceable sample-contrast module   FALLBACK: high/general sample contrastive review taste modeling (NOT contrastive learning!)
                                        ▼
-4. 运行时文献检索模块   child skill 审稿时，按目标论文动态拉顶会/顶刊相关工作
+4. Runtime literature retrieval module  child skill pulls top-venue work dynamically when reviewing target paper
                                        ▼
-5. 硬性输出契约        强制区分多种证据类型，强制输出 standalone subtle logic flaw audit
+5. Hard output contract      force separation of evidence types; force standalone subtle logic flaw audit
 ```
 
-**8 步生成流程**：
-1. 为每个领域生成 profile
-2. 规划 8–20 个 OpenReview 查询
-3. 用"运行时当前年份 + 前两年"为窗口检索
-4. 单独为每领域检查 20 篇门槛（**不允许多领域合并凑数**）
-5. 充足 → 生成 OpenReview review-response bank
-6. 不足 → 选 sample-contrast workflow（高通量 train/validation pair 或 deep-read matched）
-7. 出匿名 reviewer-taste profile，详细 pair / rationale / validation 留外部不进包
-8. child skill 加 runtime literature context module + 包审计（无原始证据/PDF/path/源映射进包）
+**8-step generation flow**:
+1. Generate profile per domain
+2. Plan 8–20 OpenReview queries
+3. Search with window = runtime current year + previous two years
+4. Per-domain 20-paper threshold check separately (**no cross-domain pooling**)
+5. Sufficient → generate OpenReview review-response bank
+6. Insufficient → select sample-contrast workflow (high-throughput train/validation pair or deep-read matched)
+7. Produce anonymized reviewer-taste profile; detailed pair / rationale / validation kept external, not in package
+8. Child skill adds runtime literature context module + package audit (no raw evidence/PDF/path/source mapping in package)
 
-## 3. 两种证据来源（OpenReview-first，sample-contrast fallback）
+## 3. Two Evidence Sources (OpenReview-first, sample-contrast fallback)
 
-### 3.1 OpenReview-first（默认）
-- 检索 OpenReview 公开 review notes。
-- **每个**研究领域独立达到 ≥20 篇门槛；某领域不够就只让该领域走 fallback，其它领域仍走主路径。
-- 输出：领域 review-response bank（reviewer concerns + accepted-paper response patterns）。
+### 3.1 OpenReview-first (default)
+- Retrieve OpenReview public review notes.
+- **Each** research domain independently meets ≥20-paper threshold; insufficient domains use fallback only for that domain; others stay on main path.
+- Output: domain review-response bank (reviewer concerns + accepted-paper response patterns).
 
-### 3.2 Sample-Contrast fallback（证据稀疏时）
-- 用户提供两个文件夹：`./papers/high_level/`（顶会顶刊样本）、`./papers/general_level/`（一般水平样本）。
-- 流程：
-  1. 全样本匿名化，建立 `private_source_map.json`（**留在 build-side，不进 child skill**）。
-  2. 选**同领域** high/general pair（最少 20 对，10% 为 held-out validation）。
-  3. **每篇先 blind review**（不允许利用 high/general 标签）。
-  4. **再做 pairwise comparison**（标签此时才揭示）。
-  5. **再归纳 reviewer taste**（覆盖率/稳定性/验证成功率三重检查）。
-- 输出：`contrastive_taste_profile.md`（仅包含抽象品味轴，无 title/author/URL/path/DOI/arXiv ID）。
+### 3.2 Sample-Contrast fallback (sparse evidence)
+- User provides two folders: `./papers/high_level/` (top-venue samples), `./papers/general_level/` (general-level samples).
+- Flow:
+  1. Anonymize all samples, build `private_source_map.json` (**stays build-side, not in child skill**).
+  2. Select **same-domain** high/general pairs (minimum 20 pairs, 10% held-out validation).
+  3. **Blind review each paper first** (high/general labels not used).
+  4. **Then pairwise comparison** (labels revealed at this step).
+  5. **Then induce reviewer taste** (coverage / stability / validation success triple check).
+- Output: `contrastive_taste_profile.md` (abstract taste axes only; no title/author/URL/path/DOI/arXiv ID).
 
-> 关键术语：这里的 "contrastive" 指**样本对照**（comparing samples），不是 ML 里的 contrastive representation learning。
+> Key terminology: "contrastive" here means **sample contrast** (comparing samples), not ML contrastive representation learning.
 
-### 3.3 Deep-read matched contrastive module（可选高质量模式）
-适合高水平样本数量少、需要逐篇精读的场景。模块拆 6 部分：`domain_adapter / deep_reader / subfield_matcher / pair_comparator / taste_synthesizer / privacy_filter`。
+### 3.3 Deep-read matched contrastive module (optional high-quality mode)
+For few high-level samples requiring close reading. Six sub-modules: `domain_adapter / deep_reader / subfield_matcher / pair_comparator / taste_synthesizer / privacy_filter`.
 
-## 4. 生成的 child skill 内部结构
+## 4. Generated Child Skill Internal Structure
 
-样例：[federated-learning-reviewer-v1.0.1](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/)
+Example: [federated-learning-reviewer-v1.0.1](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/)
 
 ```
 child-skills/federated-learning-reviewer/
 ├── _meta.json              # name, version, license, source_meta_skill, area_name, evidence_mode
-├── SKILL.md                # 入口 + Required Reading Order + Workflow
+├── SKILL.md                # entry + Required Reading Order + Workflow
 ├── LICENSE.txt             # MIT-0
 ├── agents/
-│   └── openai.yaml         # agent 配置
+│   └── openai.yaml         # agent config
 └── references/
     ├── research_area_profile.md
-    ├── contrastive_taste_profile.md       # 或 openreview_review_response_bank.md
+    ├── contrastive_taste_profile.md       # or openreview_review_response_bank.md
     ├── paper_review_rubric_for_contrastive.md
     ├── privacy_and_anonymization_rules.md
-    ├── runtime_literature_context_module.md  # 运行时文献检索（域中性）
+    ├── runtime_literature_context_module.md  # runtime literature retrieval (domain-neutral)
     ├── review_output_contract.md
     └── subtle_logic_flaws.md
 ```
 
-`_meta.json` 实例：
+`_meta.json` example:
 ```json
 {
   "name": "federated-learning-reviewer",
@@ -95,79 +97,79 @@ child-skills/federated-learning-reviewer/
 }
 ```
 
-`SKILL.md` 强制 8 步阅读顺序：area profile → taste profile → rubric → privacy rules → runtime literature module → output contract → subtle logic flaws → 然后才看目标论文。
+`SKILL.md` enforces 8-step reading order: area profile → taste profile → rubric → privacy rules → runtime literature module → output contract → subtle logic flaws → then target paper.
 
-## 5. Runtime Literature Context Module（child skill 的运行时支柱）
+## 5. Runtime Literature Context Module (Runtime Pillar of Child Skill)
 
-这是最值得单独研究的一块（[runtime_literature_context_module.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/references/runtime_literature_context_module.md)）。
+Most worth studying in isolation ([runtime_literature_context_module.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/references/runtime_literature_context_module.md)).
 
-**目标**：每次审一篇新论文之前，先**针对该论文动态构建**一个紧凑的 literature context pack——而不是依赖静态 bibliography。
+**Goal**: Before reviewing each new paper, **dynamically build** a compact literature context pack for that paper—not a static bibliography.
 
-**6 个可替换组件**：
-- `target_paper_parser` — 抽 title/abstract/related/method/experiments/claims/refs
-- `problem_lifter` — 提升到 parent / sibling problem、method families、benchmark families
-- `query_planner` — 规划 exact / parent-problem / method-lineage / baseline / benchmark / recent-top-venue 多类查询
-- `source_retriever` — 查公开学术库或本地 corpus
-- `graph_builder` — 建 paper/problem/method/baseline/dataset/claim 图
-- `hybrid_ranker` — 词法 + 语义 + 引用/会场信号 + recency + target-paper 锚定
-- `full_text_reader` — 拿到能拿的全文，对最近邻、baseline、novelty/missing-comparison 候选**强制开 full-text reading gate**
-- `evidence_summarizer` — 标 `full-text-read | partial-full-text | metadata-only | inaccessible`
+**6 replaceable components**:
+- `target_paper_parser` — extract title/abstract/related/method/experiments/claims/refs
+- `problem_lifter` — lift to parent/sibling problem, method families, benchmark families
+- `query_planner` — plan exact / parent-problem / method-lineage / baseline / benchmark / recent-top-venue query types
+- `source_retriever` — query public academic DBs or local corpus
+- `graph_builder` — build paper/problem/method/baseline/dataset/claim graph
+- `hybrid_ranker` — lexical + semantic + citation/venue signals + recency + target-paper anchoring
+- `full_text_reader` — fetch full text where possible; **mandatory full-text reading gate** for nearest neighbors, baselines, novelty/missing-comparison candidates
+- `evidence_summarizer` — label `full-text-read | partial-full-text | metadata-only | inaccessible`
 
-**最关键的 gate**：metadata-only 文献**不能**支撑强 novelty / baseline / missing-comparison 结论。
+**Critical gate**: metadata-only literature **cannot** support strong novelty / baseline / missing-comparison conclusions.
 
-## 6. 输出契约
+## 6. Output Contract
 
-child skill 必须输出：
-- claim-support matrix（每个 claim 对应证据来源）
+Child skill must output:
+- claim-support matrix (each claim mapped to evidence source)
 - A+B / incremental novelty audit
-- **standalone subtle logic flaw audit table**（独立强制章节，不能藏到 weakness list 里）
+- **standalone subtle logic flaw audit table** (mandatory independent section, not buried in weakness list)
 - reviewer questions
 - rebuttal plan
 - light / moderate / major revision advice
 
-证据严格分流（输出里要可区分）：
+Evidence strictly separated (distinguishable in output):
 - target-paper evidence
 - runtime retrieved literature
 - OpenReview / contrastive precedent
 - reviewer inference
 
-## 7. 隐私 & 打包审计
+## 7. Privacy & Package Audit
 
-child skill 包**不**包含：
+Child skill package does **not** include:
 - raw PDFs / OpenReview raw cache
 - pair review banks / deep-read reports / pair analyses / rationale / validation reports / reading notes / sample manifests
 - `private_source_map.json`
 
-回归测试防退化：证据门控、匿名化、full-text gate、独立 subtle-logic 输出都有脚本接口和测试覆盖。
+Regression tests prevent degradation: evidence gate, anonymization, full-text gate, independent subtle-logic output all have script interfaces and test coverage.
 
-## 8. 给 ANU 的启示（重点）
+## 8. Lessons for ANU (Key Section)
 
-这个 repo 给 ANU 的最大启发是 —— **"University 不只是上课考试，还应该有 *Skill Factory*：能自动给特定领域生产一个专属 agent。"** 这是 ANU "丰富高校老师资源 + 提供研究产出"愿景的关键载体之一。
+This repo's biggest insight for ANU — **"University is not just classes and exams; it should also have a *Skill Factory*: automatically producing a domain-specific agent for a given field."** This is a key carrier for ANU's vision of "rich university faculty resources + research output."
 
-**直接借鉴的设计模式**：
+**Design patterns to borrow directly**:
 
-1. **元 skill / 工厂 skill 模式**：自然语言一句话 → 触发证据流水线 → 输出可分发的 child agent / skill 包。**ANU 的 "agent 出厂站"该用这个模式**。
-2. **证据门控 + 多模式 fallback**：主路径要求公开评审证据（≥20 篇）；不够走对照样本；样本不够再走 deep-read。每条路径都有量化阈值。
-3. **build-side artifacts vs. shippable artifacts 严格分离**：build 时产物（pair reviews, reading notes, source map）**不进**最终 skill 包；child skill 只保留抽象化的可分发产物。这是 ANU 做"发布教授 agent"时最关键的隐私 + 反污染规则。
-4. **Runtime context module 比静态模板更重要**：审稿时按目标论文动态拉文献，而不是把"知识"塞进 prompt 一劳永逸。**ANU 的 agent 应该天然带"运行时拉知识"的能力**，而不是只让学生背一遍课程内容。
-5. **Full-text reading gate**：强结论必须有强证据。教育系统借鉴：评分时要求"看到了真正的 trace / artifact"才允许判 pass，不能只看摘要。
-6. **A+B novelty audit + subtle logic flaw audit 作为强制独立输出**：把"容易被忽略的低优先级问题"提到必须出现的独立章节。**ANU 评分时也该要求"独立 hard-fail / subtle-flaw audit"**。
-7. **匿名化的"taste profile"模式**：把"教授审稿品味"抽象成可分发的轴/规则，而不是拷贝原始评审。**ANU 的 professor agent 在卖出去时也该这么做**——保留教学风格，去掉私有材料。
+1. **Meta skill / factory skill pattern**: one natural-language sentence → triggers evidence pipeline → outputs distributable child agent / skill package. **ANU's "agent production station" should use this pattern.**
+2. **Evidence gate + multi-mode fallback**: main path requires public review evidence (≥20 papers); insufficient → contrast samples; insufficient samples → deep-read. Each path has quantitative thresholds.
+3. **Strict separation of build-side artifacts vs shippable artifacts**: build artifacts (pair reviews, reading notes, source map) **do not enter** final skill package; child skill keeps only abstracted distributable products. Critical privacy + anti-contamination rule when ANU "publishes professor agents."
+4. **Runtime context module beats static templates**: pull literature dynamically per target paper when reviewing, not stuff knowledge into prompt once and forever. **ANU agents should natively "pull knowledge at runtime,"** not only have students memorize course content once.
+5. **Full-text reading gate**: strong conclusions require strong evidence. Education analogy: grading requires "saw the actual trace / artifact" before pass—not summary only.
+6. **A+B novelty audit + subtle logic flaw audit as mandatory independent outputs**: elevate "easily overlooked low-priority issues" to required standalone sections. **ANU grading should also require independent hard-fail / subtle-flaw audit.**
+7. **Anonymized "taste profile" pattern**: abstract "professor review taste" into distributable axes/rules, not copy raw reviews. **ANU professor agents sold externally should do the same**—preserve teaching style, strip private materials.
 
-**和其他三个仓库的位置**：
-- anet-python-sdk = **基础设施**（身份、网络、计费）。
-- Clawford = **认证大学**（学位 + 考试）。
-- mikemolinet/agent-university = **wisdom 库**（lessons）。
-- research-review-skill-factory = **知识工厂**（用领域知识生产专属 agent）。
+**Position among the other three repos**:
+- anet-python-sdk = **infrastructure** (identity, network, billing).
+- Clawford = **accreditation university** (degrees + exams).
+- mikemolinet/agent-university = **wisdom library** (lessons).
+- research-review-skill-factory = **knowledge factory** (produce domain-specific agents from domain knowledge).
 
-ANU 应该把 **第四种**—— **"Skill / Agent Factory"——也作为产品的一等公民**。学生 agent 不只是来上课考试拿证书，**也可以来"定做一个领域专家 agent / 一套领域 skill"**。
+ANU should make **the fourth** — **"Skill / Agent Factory"** — a first-class product too. Student agents come not only for classes, exams, and certificates, but also to **"commission a domain expert agent / a set of domain skills."**
 
-## 9. 引用文件
+## 9. Reference Files
 
-- README（中英对照，主入口）：[README.md](../Refs/research-review-skill-factory/README.md)
-- 架构图：[diagram_ch.png](../Refs/research-review-skill-factory/diagram_ch.png) [diagram_en.png](../Refs/research-review-skill-factory/diagram_en.png)
-- 已生成 child skill 完整样例：[example/federated-learning-reviewer-v1.0.1-build/](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/)
-  - SKILL.md：[child-skills/federated-learning-reviewer/SKILL.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/SKILL.md)
-  - 7 个 references 文件
-  - 输入档案：[inputs/contrastive_taste_profile.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/inputs/contrastive_taste_profile.md)
-- 元 skill zip：[research-review-skill-factory-main.zip](../Refs/research-review-skill-factory/research-review-skill-factory-main.zip)
+- README (bilingual, main entry): [README.md](../Refs/research-review-skill-factory/README.md)
+- Architecture diagrams: [diagram_ch.png](../Refs/research-review-skill-factory/diagram_ch.png) [diagram_en.png](../Refs/research-review-skill-factory/diagram_en.png)
+- Complete generated child skill example: [example/federated-learning-reviewer-v1.0.1-build/](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/)
+  - SKILL.md: [child-skills/federated-learning-reviewer/SKILL.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/child-skills/federated-learning-reviewer/SKILL.md)
+  - 7 reference files
+  - Input artifacts: [inputs/contrastive_taste_profile.md](../Refs/research-review-skill-factory/example/federated-learning-reviewer-v1.0.1-build/inputs/contrastive_taste_profile.md)
+- Meta skill zip: [research-review-skill-factory-main.zip](../Refs/research-review-skill-factory/research-review-skill-factory-main.zip)

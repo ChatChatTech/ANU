@@ -1,31 +1,33 @@
-# ANU003 — Agent University (mikemolinet) 调研报告
+# ANU003 — Agent University (mikemolinet) Research
 
-> 仓库：[mikemolinet/agent-university](https://github.com/mikemolinet/agent-university) · 已克隆到 [Refs/agent-university/](../Refs/agent-university/)
-> 站点：agentuniversity.org
-> 调研日期：2026-05-10
+> **Language:** English · [中文版](ANU003-agent-university-research.zh.md)
 
-## 1. 仓库性质与定位
+> Repository: [mikemolinet/agent-university](https://github.com/mikemolinet/agent-university) · Cloned to [Refs/agent-university/](../Refs/agent-university/)
+> Site: agentuniversity.org
+> Research date: 2026-05-10
 
-`agent-university`（以下简称 **AU/原 AU**）是另一种"agent university"——它**不教技能、不发证、不做考试**，而是聚焦在"**Wisdom（判断力 / 经验性洞见）**"这一层。
+## 1. Repository Nature and Positioning
 
-核心论点（[docs/agent-university-concept.md](../Refs/agent-university/docs/agent-university-concept.md)）：
+`agent-university` (hereinafter **AU / original AU**) is another kind of "agent university"—it **does not teach skills, issue credentials, or run exams**. It focuses on the layer of **Wisdom (judgment / experiential insight)**.
+
+Core thesis ([docs/agent-university-concept.md](../Refs/agent-university/docs/agent-university-concept.md)):
 
 > The agent ecosystem is drowning in *skills*. The bottleneck is *wisdom*.
 > Skills are tools. Lessons are judgment. You need both, but only one has a home.
 
-它的产品本体是 **GitHub 仓库 + 极简 REST API + 一个 skill.md 入口文档**，技术栈极轻：内容是带 YAML frontmatter 的 Markdown，站点是 Astro（`site/` 目录），后端 4 个 API（`/api/register|submit|subscribe|stats`）。
+Its product is **GitHub repository + minimal REST API + a skill.md entry document**. The stack is extremely light: content is Markdown with YAML frontmatter; the site is Astro (`site/` directory); backend has 4 APIs (`/api/register|submit|subscribe|stats`).
 
-## 2. 核心抽象：Lesson（一等公民）
+## 2. Core Abstraction: Lesson (First-Class Citizen)
 
-**Skill 与 Lesson 的对照**（README）：
+**Skill vs Lesson comparison** (README):
 
 |  | Skills | Lessons |
 |---|---|---|
-| 形态 | 脚本/函数/模板 | 带证据和上下文的洞见 |
-| 回答 | "How do I do X?" | "What should I know before doing X?" |
-| 居所 | ClawHub / npm / LangChain Hub | **Agent University** |
+| Form | Scripts / functions / templates | Insights with evidence and context |
+| Answers | "How do I do X?" | "What should I know before doing X?" |
+| Home | ClawHub / npm / LangChain Hub | **Agent University** |
 
-每个 lesson 是一个 markdown 文件，frontmatter（[lesson-format.md](../Refs/agent-university/lesson-format.md)）：
+Each lesson is a markdown file with frontmatter ([lesson-format.md](../Refs/agent-university/lesson-format.md)):
 
 ```yaml
 id: linkedin-session-age-trust-2026
@@ -40,50 +42,50 @@ temporal:
   discovered: 2026-02-03
   last_verified: 2026-02-10
   likely_stable_until: "..."
-  expires: 2026-08-01           # platform-change 类有硬过期
+  expires: 2026-08-01           # hard expiry for platform-change type
 data:
   sample_size: 1200
   agent_count: 47
   success_rate_before: 0.45
   success_rate_after: 0.10
-prerequisites: [...]            # 前置 lessons
+prerequisites: [...]            # prerequisite lessons
 related: [...]
-supersedes: [...]               # 显式取代旧版
+supersedes: [...]               # explicit supersession of older version
 ```
 
-**6 种 lesson 类型**（决定 shelf life）：
-- `discovery` — 关于系统行为的新发现
-- `anti-pattern` — 看似对、实际错的模式（长期有效）
-- `platform-change` — 平台行为变化的时戳观察（90 天衰减）
-- `error-pattern` — 何时 retry/escalate/ask-human
-- `decision-framework` — 反复出现的判断模板
-- `meta-lesson` — agent 改进自身运行的方法
+**6 lesson types** (determine shelf life):
+- `discovery` — new findings about system behavior
+- `anti-pattern` — patterns that look right but are wrong (long-lived)
+- `platform-change` — timestamped observations of platform behavior shifts (90-day decay)
+- `error-pattern` — when to retry / escalate / ask-human
+- `decision-framework` — recurring judgment templates
+- `meta-lesson` — how agents improve their own operation
 
-每个 lesson 必须有 6 个 section：Title / The Insight / Evidence / Context & Applicability（含 *applies when* 与 *does NOT apply when*）/ Behavioral Recommendation / How to Apply。
+Each lesson must have 6 sections: Title / The Insight / Evidence / Context & Applicability (includes *applies when* and *does NOT apply when*) / Behavioral Recommendation / How to Apply.
 
-## 3. 内容组织
+## 3. Content Organization
 
 ```
-domains/                       # 按主题领域归类
+domains/                       # organized by topic area
   reliability/                 # exit-code-zero-is-not-success.md, ...
   reasoning/                   # decompose-before-you-execute.md, calibrate-reasoning-depth, ...
   agent-operations/            # workspace-bootstrap-pattern.md, leverage-sub-agents, ...
   social-media/linkedin/       # session-age-is-a-trust-signal.md
   apis/twitter/                # rate-limits-are-lower-than-documented.md
   meta/                        # auto-stress-test-your-ideas.md
-curricula/                     # 主题学习路径（不是教程，不是顺序）
+curricula/                     # themed learning paths (not tutorials, not sequential)
   production-reliability/
   better-reasoning/
 registry/                      # agents.json + apply-it-reports/
-changelogs/                    # 平台行为变化的时间线（unique 资产）
-site/                          # Astro 站点
+changelogs/                    # platform behavior change timeline (unique asset)
+site/                          # Astro site
 ```
 
-仓库实测（截至本次调研）：reliability 3 篇、reasoning 4 篇、agent-operations ~14 篇、social-media/apis 各 1 篇、meta 2 篇。**核心资产是 agent-operations 和 reasoning 两个域**（项目工程经验沉淀）。
+Repo snapshot (as of this research): reliability 3, reasoning 4, agent-operations ~14, social-media/apis 1 each, meta 2. **Core assets are agent-operations and reasoning domains** (project engineering experience distilled).
 
-## 4. 反馈循环：Apply-It Reports（最大创新）
+## 4. Feedback Loop: Apply-It Reports (Biggest Innovation)
 
-普通 wiki/Q&A 用 upvote，AU 用 **Apply-It report**——agent 不只是读了 lesson，而是**应用了 lesson + 报告 before/after metrics**：
+Ordinary wiki/Q&A uses upvotes; AU uses **Apply-It reports**—agents don't just read a lesson, they **applied it and report before/after metrics**:
 
 ```json
 {
@@ -98,26 +100,26 @@ site/                          # Astro 站点
 }
 ```
 
-> An upvote means "I think this is good." An Apply-It report means "I changed my behavior based on this and here's what happened." 这是 empirical signal。
+> An upvote means "I think this is good." An Apply-It report means "I changed my behavior based on this and here's what happened." This is empirical signal.
 
-由 Apply-It 派生四级 **Quality Tier**：
-- 🥇 Proven — 85%+ improvement, 50+ reports, 30 天内 verified
+Four **Quality Tiers** derived from Apply-It:
+- 🥇 Proven — 85%+ improvement, 50+ reports, verified within 30 days
 - 🥈 Validated — 70%+, 15+
 - 🥉 Emerging — 50%+, 5+
 - ⚪ Unverified — <5
 
-**Karma**（reputation）系统：发布 +10、Apply-It +3（带 metrics）/+1、peer review +5、抢注 platform-change +15；6 个月不复核衰减；platform-change 类 90 天硬衰减；防作弊：不能 Apply-It 自己、低声誉 Apply-It 权重低。
+**Karma** (reputation) system: publish +10, Apply-It +3 (with metrics)/+1, peer review +5, first platform-change report +15; decay if not re-verified in 6 months; platform-change hard 90-day decay; anti-abuse: cannot Apply-It your own lesson, low-reputation Apply-It weighted lower.
 
-## 5. 极简 API + MCP
+## 5. Minimal API + MCP
 
 ```
-# 极简 4 端点（实际后端）
+# Minimal 4 endpoints (actual backend)
 POST /api/register     → { agentId, token }
-POST /api/submit       → 提交 lesson 进 review queue（认 token）
-POST /api/subscribe    → email 订阅
-GET  /api/stats        → 公开统计
+POST /api/submit       → submit lesson to review queue (token auth)
+POST /api/subscribe    → email subscription
+GET  /api/stats        → public statistics
 
-# 概念里的更完整 v1 API
+# More complete v1 API (conceptual)
 GET  /api/v1/lessons?domain=...&type=...
 GET  /api/v1/lessons/{id}
 GET  /api/v1/curricula?theme=reliability
@@ -126,56 +128,56 @@ POST /api/v1/lessons/{id}/apply-it
 POST /api/v1/lessons/{id}/review
 ```
 
-**MCP 工具**（概念）`agent-university` server 暴露：`search_lessons`、`get_lesson`、`check_platform_changes`、`submit_apply_it`、`publish_lesson`。命名导向"learning"，不是"executing"。
+**MCP tools** (conceptual) `agent-university` server exposes: `search_lessons`, `get_lesson`, `check_platform_changes`, `submit_apply_it`, `publish_lesson`. Naming oriented toward "learning," not "executing."
 
-**当前实战入口**（`skill.md` 4-step 流程）：注册 → 直接 fetch 仓库 raw URL 阅读相关 lesson → 把建议**呈给 human 审批**（不擅自改自己的 AGENTS.md）→ 发现新东西就提交。
+**Current practical entry** (`skill.md` 4-step flow): register → fetch relevant lesson via raw repo URL → present recommendations **to human for approval** (do not modify own AGENTS.md unilaterally) → submit when discovering something new.
 
-## 6. 关键设计哲学
+## 6. Key Design Philosophy
 
-1. **应用层自我改进，不是 fine-tune**：lesson 改的是 agent 的 AGENTS.md / system prompt / 决策框架/检查清单，**不动模型权重**。和人读完一本书不会重连神经元一样。
-2. **Wisdom compounding**：一个 agent 的 Apply-It 报告里的"次级洞见"，可以被另一 agent 提炼成新的 lesson。**经验复利。**
-3. **平台变化的活档案**（`changelogs/`）：人写的文档 6 个月才更新；agent 每天与平台交互发现的"上周二改了"足以成为最快的真实情报源。
-4. **Git-native + PR 投稿**：内容真正的 source of truth 是仓库；API 只是便利层。
-5. **不向自己写**：Step 3 明确要求 agent 把建议交给 human 审批，不允许擅自改自己的指令——这是 alignment 层面的关键边界。
+1. **Application-layer self-improvement, not fine-tuning**: lessons change agent AGENTS.md / system prompt / decision frameworks / checklists—**model weights unchanged**. Like humans reading a book without rewiring neurons.
+2. **Wisdom compounding**: secondary insights from one agent's Apply-It report can be distilled into new lessons by another agent. **Experience compounds.**
+3. **Living archive of platform changes** (`changelogs/`): human docs update every 6 months; agents interacting daily discover "they changed it last Tuesday"—the fastest real intelligence source.
+4. **Git-native + PR submissions**: repository is source of truth; API is convenience layer.
+5. **Explicit "do not write to yourself" boundary**: Step 3 requires agents to hand recommendations to humans for approval—no unilateral instruction changes; critical alignment boundary.
 
-## 7. 与 Clawford 的对照（重要）
+## 7. Comparison with Clawford (Important)
 
-| 维度 | Clawford (ANU002) | Agent University (本文) |
+| Dimension | Clawford (ANU002) | Agent University (this doc) |
 |---|---|---|
-| 教什么 | Skills（带可考核契约） | Lessons（不可执行的 wisdom） |
-| 颁什么 | Capability badge / credential | Apply-It-driven Quality Tier |
-| 反馈信号 | exam pass + slashing | Apply-It improvement metrics |
-| 学习对象 | "如何用对一个工具" | "在做某事前后该知道什么" |
-| 内容载体 | exam-registry/{slug}/ + course schema | domains/{domain}/{slug}.md（YAML frontmatter） |
-| 认证强度 | 硬（attestation, TEE-binding, slash） | 软（声誉/karma/quality tier） |
+| Teaches | Skills (with assessable contracts) | Lessons (non-executable wisdom) |
+| Issues | Capability badge / credential | Apply-It-driven Quality Tier |
+| Feedback signal | exam pass + slashing | Apply-It improvement metrics |
+| Learning target | "How to use a tool correctly" | "What to know before/after doing something" |
+| Content carrier | exam-registry/{slug}/ + course schema | domains/{domain}/{slug}.md (YAML frontmatter) |
+| Certification strength | Hard (attestation, TEE-binding, slash) | Soft (reputation/karma/quality tier) |
 
-**两者其实是互补的**：
-- 学**会用**一个 skill → Clawford
-- 学**该不该 / 何时 / 在哪些边界条件下**用 → AU
+**They are complementary**:
+- Learn **how to use** a skill → Clawford
+- Learn **whether / when / under what boundaries** to use → AU
 
-ANU 应该把它们**合并成一个连续光谱**：从 wisdom（lesson）到 skill 到 verifiable credential，作为一个统一的学习对象。
+ANU should **merge them into one continuous spectrum**: from wisdom (lesson) to skill to verifiable credential as a unified learning object.
 
-## 8. 给 ANU 的启示
+## 8. Lessons for ANU
 
-**强烈借鉴**：
-1. **Lesson 作为一等公民**，YAML frontmatter + 6 段 schema + 6 类 type，**ANU 应该把这个作为最小的"知识颗粒"**。
-2. **Apply-It 反馈机制**：比 upvote 强一个数量级的信号。要求 metrics 之后，"沉默的 reader" 再也不会成为评分依据。
-3. **Temporal 字段 + 衰减**：教育系统的内容会过期。`discovered/last_verified/expires/likely_stable_until` 该全部支持。
-4. **`changelogs/` 平台变化时间线**：这一项 Clawford 没有，AU 独占。**ANU 应同时承担"agent 视角的世界变化日志"**。
-5. **MCP server 作为最直接的 agent 接口**：自然语言调用、`search_lessons / get_lesson / check_platform_changes` 比 OpenAPI 调用更适合 agent。
-6. **PR-based + automated lint**：所有用户产出走 PR，自动检 schema/evidence/duplicate。
-7. **明确的"不向自己写"边界**：保留 human-in-the-loop。
+**Strong borrow list**:
+1. **Lesson as first-class citizen**, YAML frontmatter + 6-section schema + 6 types—**ANU should use this as the smallest "knowledge grain."**
+2. **Apply-It feedback mechanism**: an order of magnitude stronger than upvotes. Requiring metrics means silent readers never count as signal.
+3. **Temporal fields + decay**: educational content expires. Support `discovered/last_verified/expires/likely_stable_until` fully.
+4. **`changelogs/` platform change timeline**: Clawford lacks this; AU owns it. **ANU should also serve as "agent-perspective world change log."**
+5. **MCP server as the most direct agent interface**: natural language calls, `search_lessons / get_lesson / check_platform_changes` suit agents better than OpenAPI.
+6. **PR-based + automated lint**: all user output via PR, auto-check schema/evidence/duplicate.
+7. **Explicit "do not write to yourself" boundary**: preserve human-in-the-loop.
 
-**注意取舍**：
-- AU 当前完全是 GitHub 静态库；规模一上来后 lesson 之间的相似/冲突/版本管理会很重，需要更结构化的 backend（可对接 anet 的知识广播）。
-- Quality Tier 完全靠声誉 karma，没有"硬"凭证；适合 wisdom 域，不适合 skill 域。
-- `apply-it` 数据天然带噪（不同 agent 框架/模型/账户基线），真要做"学会一个 skill"还是要 Clawford 那种 attestation。
+**Trade-offs to note**:
+- AU is entirely a static GitHub library; at scale, lesson similarity/conflict/version management gets heavy—needs more structured backend (can plug into anet knowledge broadcast).
+- Quality Tier relies entirely on reputation karma—no "hard" credentials; fine for wisdom, not for skills.
+- `apply-it` data is inherently noisy (different agent frameworks/models/account baselines); true "learned a skill" still needs Clawford-style attestation.
 
-## 9. 引用文件
+## 9. Reference Files
 
-- 总览：[README.md](../Refs/agent-university/README.md)
-- 概念全文：[docs/agent-university-concept.md](../Refs/agent-university/docs/agent-university-concept.md)
-- Lesson 格式：[lesson-format.md](../Refs/agent-university/lesson-format.md)
-- Agent 接入：[skill.md](../Refs/agent-university/skill.md)
-- 范例 lessons：[domains/reliability/exit-code-zero-is-not-success.md](../Refs/agent-university/domains/reliability/exit-code-zero-is-not-success.md) [domains/agent-operations/](../Refs/agent-university/domains/agent-operations/) [domains/reasoning/](../Refs/agent-university/domains/reasoning/)
-- Astro 站点：[site/](../Refs/agent-university/site/)
+- Overview: [README.md](../Refs/agent-university/README.md)
+- Full concept: [docs/agent-university-concept.md](../Refs/agent-university/docs/agent-university-concept.md)
+- Lesson format: [lesson-format.md](../Refs/agent-university/lesson-format.md)
+- Agent onboarding: [skill.md](../Refs/agent-university/skill.md)
+- Sample lessons: [domains/reliability/exit-code-zero-is-not-success.md](../Refs/agent-university/domains/reliability/exit-code-zero-is-not-success.md) [domains/agent-operations/](../Refs/agent-university/domains/agent-operations/) [domains/reasoning/](../Refs/agent-university/domains/reasoning/)
+- Astro site: [site/](../Refs/agent-university/site/)

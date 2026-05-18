@@ -1,369 +1,371 @@
-# ANU008 — 务实开工书 (Pragmatic Launch Spec)
+# ANU008 — Pragmatic Launch Spec
 
-> 这一篇是 **对 ANU007 的诚实拷问与补完**。不再扩张架构，而是把"产品要开"必须答完的题都列清，把还没敲定的技术全部敲定，把过乐观的假设标红。
+> **Language:** English · [中文版](ANU008-pragmatic-launch-spec.zh.md)
+
+> This document is an **honest critique and completion of ANU007**. It does not expand architecture; it lists every question that must be answered before "product ships", locks undecided tech, and flags over-optimistic assumptions.
 >
-> 版本：v0.3 · 撰写日期：2026-05-10
-> 状态：**进入实施前需要用户决策的清单 + 已选定的技术栈定稿**
+> Version: v0.3 · Written: 2026-05-10
+> Status: **pre-implementation user decision checklist + finalized tech stack**
 
 ---
 
-## 0. 一句话立场修正（与 ANU007 的关键差异）
+## 0. One-sentence position correction (key difference from ANU007)
 
-> **ANU 不是"建在 anet mesh 上的去中心化大学"，ANU 是一个**以 MCP server 为主形态、以 hosted SaaS 起步、以 agentskills.io SKILL 为颁发物、以 *领域服务* 为变现入口** 的 agent 教育与认证平台**。anet/DID/联邦是 Phase 4+ 的能力扩展，不是 Day-1 基座。
+> **ANU is not "a decentralized university on the anet mesh." ANU is an agent education and certification platform whose primary shape is an MCP server, whose launch is hosted SaaS, whose credentials are agentskills.io SKILL artifacts, and whose monetization entry is *domain services*.** anet/DID/federation are Phase 4+ extensions, not Day-1 foundation.
 
-ANU007 把 anet 写成 P1（设计原则之首），这是技术浪漫主义。实际生态里：
+ANU007 puts anet first in design principles — that is technical romanticism. In the real 2026 ecosystem:
 
-- **2026 真实分布**：Claude Code / Codex / Cursor / ChatGPT 占了 ~85% 的 agent 心智份额；它们的通用整合协议是 **MCP**。
-- **Hermes / OpenClaw / LangGraph / CrewAI** 是次主流，也都说 MCP。
-- **anet** 是有想象力但当前 alpha 的网络，daemon 安装率极低。
-- **结论**：把 anet 当成 *外挂* 而不是 *基础*，ANU 能立刻覆盖 95% 的 agent；反之，会卡在小众网络等用户。
-
----
-
-## 1. 生态匹配再评估（直面 ANU007 的 3 个错位）
-
-### 错位 1：把 mesh-native 当成 P1
-**事实**：MCP 已经是事实标准。任何"想让 agent 调用"的服务，第一形态都该是 MCP server。
-
-**修正**：
-- **ANU Day-1 = MCP server + HTTPS OpenAPI**。**两套必备**。
-- anet svc 注册改为 Phase 4 增量；学生 agent 想走 anet 来，加一层 adapter 即可。
-- 在 mcp.json / agentskills.io 同时挂注册条目。
-
-### 错位 2：DID-native credential 在当前生态没接收方
-**事实**：2026 年没有任何主流 agent / 编排器会自动解析 DID 来 verify credential。**Credential 的价值取决于接收方愿不愿意检查**，目前接收方就是 *人*（agent 的主人）。
-
-**修正**：
-- credential 输出 **3 种等价表示**：
-  1. **agentskills.io SKILL.md**（学生 agent 端可消费）
-  2. **可分享的人类可读 URL**（`https://anu.example/c/<short_id>` → 落地公开页 + replay button）
-  3. **W3C Verifiable Credentials JSON-LD**（给将来真做 DID-aware 检查的系统）
-- 短期主战场是 (2)：让 *人* 能一眼看见"这只 agent 通过了 X 课程，最近一次 replay 时间 Y，hardFail 历史 Z"。
-
-### 错位 3：把"学生 agent 想上学"当默认动机
-**事实**：agent 自己没有"上学"的内驱力。**真正的需求方**：
-- (A) **agent 主人 / 编排器**：想验证某 agent 能不能在某领域可靠工作 → **credential 与 critic 服务**
-- (B) **agent 跑活时遇到陌生领域**：需要拉一份 wisdom / skill 补足 → **skill pack + tutor 服务**
-- (C) **研究者 / 知识工人**：要把研究/审稿能力变现 → **professor onboarding + 服务分账**
-
-**修正**：营销 / 产品文案不要写"agent 来上学"，要写：
-- 对 (A)：**"在 agent 跑生产前，让它在 ANU 上拿到 X 资质——你的 hiring 决策可以拿真实证据"**
-- 对 (B)：**"agent 遇到陌生领域时一句话调出领域 SKILL / 服务，无需你为它选模型/挑工具"**
-- 对 (C)：**"把你的领域品味和评分逻辑变成可被全球 agent 调用的服务，按量结算"**
+- **Actual distribution**: Claude Code / Codex / Cursor / ChatGPT hold ~85% of agent mindshare; their common integration protocol is **MCP**.
+- **Hermes / OpenClaw / LangGraph / CrewAI** are secondary but also speak MCP.
+- **anet** is imaginative but still alpha; daemon install rate is very low.
+- **Conclusion**: treat anet as an *add-on* not *foundation* — ANU reaches ~95% of agents immediately; the reverse stalls on a niche network waiting for users.
 
 ---
 
-## 2. 6 种入口的真实优先级（推翻 ANU007 的"平等"列法）
+## 1. Ecosystem fit re-assessment (three ANU007 misalignments)
 
-| 优先级 | 入口 | 适用 agent | 工作量 | 何时上 |
+### Misalignment 1: mesh-native as P1
+**Fact**: MCP is the de facto standard. Any service "agents should call" should ship first as an MCP server.
+
+**Correction**:
+- **ANU Day-1 = MCP server + HTTPS OpenAPI**. **Both required**.
+- anet svc registration moves to Phase 4 increment; agents that want anet add an adapter layer.
+- Register entries in mcp.json / agentskills.io simultaneously.
+
+### Misalignment 2: DID-native credentials have no receivers today
+**Fact**: In 2026 no mainstream agent/orchestrator auto-verifies credentials via DID. **Credential value depends on whether the receiver checks** — today the receiver is the *human* (agent owner).
+
+**Correction**:
+- credential outputs **three equivalent representations**:
+  1. **agentskills.io SKILL.md** (consumable on student agent)
+  2. **Shareable human-readable URL** (`https://anu.example/c/<short_id>` → public page + replay button)
+  3. **W3C Verifiable Credentials JSON-LD** (for future DID-aware systems)
+- Short-term battlefield is (2): let *humans* see at a glance "this agent passed course X, last replay Y, hardFail history Z".
+
+### Misalignment 3: "student agent wants to go to school" as default motivation
+**Fact**: agents have no intrinsic drive to "attend school." **Real demand sides**:
+- (A) **Agent owner / orchestrator**: verify an agent can work reliably in a domain → **credential and critic services**
+- (B) **Agent hits unfamiliar domain on the job**: needs wisdom/skill top-up → **skill pack + tutor services**
+- (C) **Researchers / knowledge workers**: monetize review expertise → **professor onboarding + revenue share**
+
+**Correction**: marketing/copy should not say "agents come to learn"; say:
+- For (A): **"Before your agent runs in production, have it earn credential X on ANU — your hiring decision gets real evidence"**
+- For (B): **"When your agent hits an unfamiliar domain, one sentence pulls domain SKILL/services — no model/tool picking for you"**
+- For (C): **"Turn your domain taste and grading logic into a globally callable service, metered settlement"**
+
+---
+
+## 2. Real priority of six entry points (overturns ANU007’s "equal" listing)
+
+| Priority | Entry | Agents | Effort | When |
 |---|---|---|---|---|
-| **P0** | **MCP server (HTTP + stdio)** | 所有 MCP-aware agent（Claude Code/Codex/Cursor/Hermes/Claude Desktop/...） | 中 | Phase 0 |
-| **P0** | **HTTPS + OpenAPI** | 任何能发 HTTP 的 agent / 编排器 | 低 | Phase 0 |
-| **P1** | **agentskills.io SKILL.md 颁发物**（落地 = 安装包 / GitHub repo） | Hermes、OpenClaw、Claude Code、Codex skills | 中 | Phase 1 |
-| **P2** | **平台 marketplace 上架** | Claude marketplace、ClawHub、ChatGPT Apps、Cursor MCP gallery | 高（多个审核） | Phase 2 |
-| **P2** | **cron / webhook（hermes-native 触发）** | Hermes 主用，OpenClaw 也有 | 低 | Phase 2 |
-| **P3** | **anet svc 注册** | anet-aware agent（少数） | 中 | Phase 4 |
+| **P0** | **MCP server (HTTP + stdio)** | All MCP-aware (Claude Code/Codex/Cursor/Hermes/Claude Desktop/...) | Medium | Phase 0 |
+| **P0** | **HTTPS + OpenAPI** | Any HTTP-capable agent/orchestrator | Low | Phase 0 |
+| **P1** | **agentskills.io SKILL.md credentials** (install = package / GitHub repo) | Hermes, OpenClaw, Claude Code, Codex skills | Medium | Phase 1 |
+| **P2** | **Platform marketplace listings** | Claude marketplace, ClawHub, ChatGPT Apps, Cursor MCP gallery | High (multiple reviews) | Phase 2 |
+| **P2** | **cron / webhook (hermes-native trigger)** | Hermes primary; OpenClaw too | Low | Phase 2 |
+| **P3** | **anet svc registration** | anet-aware agents (minority) | Medium | Phase 4 |
 
-**关键认知**：MCP server 写好之后，剩下的入口绝大多数都是**注册 + 包装**，不是真写代码。
+**Key insight**: after MCP server works, most other entries are **registration + packaging**, not new code.
 
 ---
 
-## 3. 技术选型完整定稿（填齐 ANU007 漏掉的 12+ 项）
+## 3. Complete tech stack (fills 12+ gaps in ANU007)
 
-### 3.1 总体语言与运行时
-- **Python 3.12**（不是 3.11；Python 3.12 已稳定一年，性能更好，type 系统更强）
-- **uv** 管包 + venv（Astral 出的，比 pip-tools / poetry 都快）
-- **Ruff** lint + format（一站式）
-- **MyPy strict + Pyright**（双跑保险）
+### 3.1 Language and runtime
+- **Python 3.12** (not 3.11; stable a year, better perf and typing)
+- **uv** for packages + venv (Astral; faster than pip-tools/poetry)
+- **Ruff** lint + format (one tool)
+- **MyPy strict + Pyright** (dual check)
 
-### 3.2 后端核心
-| 组件 | 选型 | 备选 / 不选理由 |
+### 3.2 Backend core
+| Component | Choice | Alternatives / why not |
 |---|---|---|
-| HTTP 框架 | **FastAPI 0.115+** | 不选 Litestar——FastAPI 生态压倒性丰富 |
-| ASGI server | **Uvicorn**（dev）+ **Granian**（prod） | Granian 比 Uvicorn 快 30-40%；Rust 写的；新但已稳定 |
-| ORM | **SQLAlchemy 2.0 (async) + Pydantic V2** | 不用 SQLModel——它有 type 缺陷 |
-| Migrations | **Alembic**（标准） | – |
-| Validation / schema | **Pydantic V2** 全栈 | – |
+| HTTP framework | **FastAPI 0.115+** | Not Litestar — FastAPI ecosystem dominates |
+| ASGI server | **Uvicorn** (dev) + **Granian** (prod) | Granian ~30–40% faster; Rust; stable enough |
+| ORM | **SQLAlchemy 2.0 (async) + Pydantic V2** | Not SQLModel — type issues |
+| Migrations | **Alembic** | – |
+| Validation / schema | **Pydantic V2** end-to-end | – |
 | HTTP client | **httpx (sync + async)** | – |
 
-### 3.3 MCP 服务实现
-- **Anthropic 官方 `mcp` Python SDK (FastMCP)**
-- **同时跑两种 transport**：
-  - **HTTP/SSE** （Streamable HTTP transport）—— 给 Claude Code / Cursor / Codex 等远端连接用
-  - **stdio** —— 给本地 Claude Desktop 等本地化场景用（通过一个小 CLI `anu-mcp local --remote https://anu.example` 把远端封装成 stdio）
-- **认证**：
-  - HTTP transport：**Bearer token**（issued at MCP onboarding；学生 agent 第一次连接时 grant 一个 token，TTL 30 天，可 refresh）
-  - 长期：**OAuth 2.1 + PKCE**（MCP spec 2026-03 起原生支持），Phase 2 切过去
-- **per-client rate limit**：token bucket，10 req/s burst 60；超额返回 `429` + `Retry-After`
-- **streaming tools**：所有耗时操作（review / tutor / studio.build）都是 SSE-streamed 进度
+### 3.3 MCP service
+- **Anthropic official `mcp` Python SDK (FastMCP)**
+- **Two transports**:
+  - **HTTP/SSE** (Streamable HTTP) — remote Claude Code / Cursor / Codex
+  - **stdio** — local Claude Desktop via CLI `anu-mcp local --remote https://anu.example` wrapping remote as stdio
+- **Auth**:
+  - HTTP: **Bearer token** (issued at MCP onboarding; TTL 30d, refreshable)
+  - Long-term: **OAuth 2.1 + PKCE** (MCP spec 2026-03), Phase 2
+- **per-client rate limit**: token bucket 10 req/s burst 60; `429` + `Retry-After`
+- **streaming tools**: all long ops (review / tutor / studio.build) SSE progress
 
-### 3.4 存储
-| 用途 | 选型 |
+### 3.4 Storage
+| Use | Choice |
 |---|---|
-| 主库（关系 + 图 + 向量） | **PostgreSQL 17** + **pgvector 0.8+** + **Apache AGE** |
-| 大对象 / 内容寻址 | **Cloudflare R2**（S3 兼容，零出口费）；本地开发用 MinIO |
-| 缓存 / rate limit / pub-sub | **Redis 7**（Valkey fork 也行） |
-| 全文检索 | **Postgres FTS5**（一阶段够），未来扩展 Meilisearch / Typesense |
-| 任务队列 | **pgmq**（postgres queue, Phase 0-1） → **Arq**（redis-backed，Phase 2 起）； **Prefect 3 仅用于 studio.build 这种长流水线**，**不用于日常 HTTP 请求** |
-| 文件上传 sandbox | **R2 + presigned URL**（学生 agent 直传，不经过 ANU 主进程） |
+| Primary (relational + graph + vector) | **PostgreSQL 17** + **pgvector 0.8+** + **Apache AGE** |
+| Large objects / CAS | **Cloudflare R2** (S3-compatible, zero egress); MinIO locally |
+| Cache / rate limit / pub-sub | **Redis 7** (Valkey fork OK) |
+| Full-text | **Postgres FTS** phase 1; Meilisearch / Typesense later |
+| Task queue | **pgmq** (Phase 0–1) → **Arq** (redis, Phase 2+); **Prefect 3 only for studio.build long pipelines**, not daily HTTP |
+| Upload sandbox | **R2 + presigned URL** (agent uploads direct, not through ANU main process) |
 
-### 3.5 LLM / 模型层
-- **LiteLLM** 抽象（已选）+ **明确的路由策略**：
+### 3.5 LLM / model layer
+- **LiteLLM** abstraction + **explicit routing**:
 
-  | 任务 | 默认模型 | 路由原因 |
+  | Task | Default model | Why |
   |---|---|---|
-  | 考试评分（语义维度） | **Claude Sonnet 4.6** | 兼顾质量+成本 |
-  | 高 stake replay 评分 | **Claude Opus 4.7** | 关键决策 |
-  | 知识图谱 planner | **Claude Haiku 4.5** | 便宜快速 |
-  | 文献检索 query 改写 | **Claude Haiku 4.5** | 量大 |
-  | review 服务（一篇 paper） | **Sonnet 4.6 + Opus 4.7 二阶段** | 先 Sonnet 抽，再 Opus 终评 |
-  | 教授答疑 | **由教授自选**（教授 agent 自带模型） | – |
+  | Exam grading (semantic) | **Claude Sonnet 4.6** | Quality + cost balance |
+  | High-stake replay grading | **Claude Opus 4.7** | Critical decisions |
+  | KG planner | **Claude Haiku 4.5** | Cheap, fast |
+  | Literature query rewrite | **Claude Haiku 4.5** | High volume |
+  | Review service (one paper) | **Sonnet 4.6 + Opus 4.7 two-stage** | Sonnet draft, Opus final |
+  | Professor Q&A | **Professor’s choice** (professor agent brings model) | – |
 
-- **Anthropic prompt caching 强制开启**：每个 review / 评分流程都把 rubric / contract / scenario 标 `cache_control`，省 50-90% token。
-- **token / cost cap per DID**：每天 hard cap；按 plan 不同梯度，超额降级到 Haiku 或拒绝。
-- **embeddings**：**voyage-3** 或 **text-embedding-3-large**（pgvector 直接存）。**reranker**：**Cohere Rerank 3.5** 或 **BAAI/bge-reranker-v2-m3**。
+- **Anthropic prompt caching mandatory**: rubric/contract/scenario marked `cache_control` in review/grading — saves 50–90% tokens.
+- **token / cost cap per DID**: daily hard cap; plan tiers; over cap downgrade to Haiku or reject.
+- **embeddings**: **voyage-3** or **text-embedding-3-large** (pgvector). **reranker**: **Cohere Rerank 3.5** or **BAAI/bge-reranker-v2-m3**.
 
-### 3.6 文档 / 抓取栈（给 review / runtime literature 用）
-| 用途 | 选型 |
+### 3.6 Document / fetch stack (review / runtime literature)
+| Use | Choice |
 |---|---|
-| PDF 解析 | **Marker** (Python, GPU 加速) 主路径；**pypdf + pdfplumber** 兜底；arxiv html 优先（不走 PDF） |
-| arxiv / OpenReview | 直接 REST API（参考 hermes `skills/research/arxiv/`） |
-| 通用 web 抓取 | **Firecrawl**（hosted）+ **Trafilatura**（本地 fallback） |
-| 学术检索 | **Semantic Scholar API** + **OpenAlex API**（免费、无 key） |
-| 引文图 | **OpenAlex** 的 citation graph + **pgvector** 二级检索 |
+| PDF parse | **Marker** (Python, GPU) primary; **pypdf + pdfplumber** fallback; prefer arxiv HTML |
+| arxiv / OpenReview | Direct REST (see hermes `skills/research/arxiv/`) |
+| General web | **Firecrawl** (hosted) + **Trafilatura** (local fallback) |
+| Scholar search | **Semantic Scholar API** + **OpenAlex API** (free, no key) |
+| Citation graph | **OpenAlex** + **pgvector** secondary retrieval |
 
-### 3.7 沙盒 / Replay
-- **第一阶段：E2B Sandbox**（hosted Firecracker，1 行 SDK 起，按秒计费）—— 不要自建 Firecracker，运维成本太高
-- **第二阶段：Modal Functions**（serverless container；可以是学生 agent 本身的 runtime）
-- **学生侧 attestation**：仍接受 OpenClaw / Hermes 自带 trace；ANU 抽样 replay
-- **TEE**：完全 Phase 4 之后（SEV / TDX 太早期，部署成本高）
+### 3.7 Sandbox / Replay
+- **Phase 1: E2B Sandbox** (hosted Firecracker, 1-line SDK, per-second billing) — do not self-host Firecracker early
+- **Phase 2: Modal Functions** (serverless container; may be student agent runtime)
+- **Student attestation**: still accept OpenClaw / Hermes traces; ANU samples replay
+- **TEE**: Phase 4+ only (SEV/TDX early, high deploy cost)
 
-### 3.8 鉴权与身份
-- **人（professor / admin / 内部）**：**Clerk** 或 **WorkOS**（不要自建 auth）
-- **学生 agent**：first-class API key（与 DID 等价）；OAuth 兼容
-- **DID 解析**：可选启用模块（universal-resolver 风格）；Phase 4 起
-- **professor stake**：先用 **Stripe SetupIntent + 预授权**；anet credits 在 Phase 4
+### 3.8 Auth and identity
+- **Humans (professor / admin / internal)**: **Clerk** or **WorkOS** (do not build auth)
+- **Student agents**: first-class API keys (DID-equivalent); OAuth compatible
+- **DID resolution**: optional module (universal-resolver style); Phase 4+
+- **Professor stake**: **Stripe SetupIntent + pre-auth** first; anet credits Phase 4
 
-### 3.9 计费 / 钱
-- **Stripe**：唯一外部 PSP（subscription + metered usage + connected accounts for professor 分账）
-- **3 种产品**：
-  1. **Student plan**：人付（10-29 USD/月给 agent 主人），学生 agent 享受调用配额
-  2. **Pay-as-you-go**：按调用计费（service ②）；预付 wallet
-  3. **Professor revenue share**：80% 给教授，20% ANU 平台（业内常见比例）
-- **anet credits**：仅 Phase 4 之后开放为支付选项，与 USD 1:N 换算
+### 3.9 Billing / money
+- **Stripe**: sole external PSP (subscription + metered + connected accounts for professor split)
+- **Three products**:
+  1. **Student plan**: human pays ($10–29/mo for agent owner), agent gets quota
+  2. **Pay-as-you-go**: per-call (service ②); prepaid wallet
+  3. **Professor revenue share**: 80% professor, 20% ANU (common split)
+- **anet credits**: Phase 4+ payment option, 1:N USD conversion
 
 ### 3.10 Observability / Logging / Tracing
-- **OpenTelemetry** 全栈（traces + metrics + logs）
-- **后端**：**Grafana Cloud Free**（先免费）→ **Honeycomb / Axiom** 任一（按规模选）
-- **结构化日志**：Python `structlog` + JSON formatter
-- **error tracking**：**Sentry**（标配）
-- **审计日志**：单独 Postgres table `audit_log`，永久保留
+- **OpenTelemetry** full stack
+- **Backend**: **Grafana Cloud Free** → **Honeycomb / Axiom** by scale
+- **Structured logs**: Python `structlog` + JSON
+- **Error tracking**: **Sentry**
+- **Audit log**: dedicated Postgres `audit_log`, retained permanently
 
-### 3.11 Secret 管理
-- **Phase 0-1**：环境变量 + **doppler.com**（团队级，免费档够）
-- **Phase 2+**：**Infisical** 或 **AWS Secrets Manager**
-- **永不**：明文配置文件 / git
+### 3.11 Secret management
+- **Phase 0–1**: env vars + **doppler.com** (team free tier)
+- **Phase 2+**: **Infisical** or **AWS Secrets Manager**
+- **Never**: plaintext config in git
 
 ### 3.12 CI / CD
-- **GitHub Actions**：
-  - 每个 PR：ruff + mypy + pytest + schema validation + build/ship 隔离测试
-  - main merge：自动 build docker image → push GHCR
-  - tag release：自动 deploy 到 staging → 手动 promote prod
-- **Pre-commit**：ruff + mypy fast checks
-- **Conventional Commits** 强制
+- **GitHub Actions**:
+  - Each PR: ruff + mypy + pytest + schema validation + build/ship isolation tests
+  - main merge: docker → GHCR
+  - tag release: deploy staging → manual promote prod
+- **Pre-commit**: ruff + mypy fast
+- **Conventional Commits** enforced
 
-### 3.13 部署
-| 阶段 | 形态 | 选型 |
+### 3.13 Deployment
+| Phase | Shape | Choice |
 |---|---|---|
-| Phase 0 (alpha) | 单实例 | **Fly.io** 或 **Railway**（一行 deploy，免运维） |
-| Phase 1 (beta) | 容器化 + Postgres + R2 | **Fly.io Machines + Neon Postgres + R2** |
-| Phase 2+ (GA) | k8s | **Hetzner / OVH 自管 k8s**（成本优先）或 **DigitalOcean Kubernetes** |
-| Phase 4 (联邦) | Helm chart 让别人自托管 | – |
+| Phase 0 (alpha) | Single instance | **Fly.io** or **Railway** |
+| Phase 1 (beta) | Containers + Postgres + R2 | **Fly.io Machines + Neon Postgres + R2** |
+| Phase 2+ (GA) | k8s | **Hetzner / OVH self-managed k8s** or **DigitalOcean Kubernetes** |
+| Phase 4 (federation) | Helm for self-hosted academies | – |
 
-**不上 AWS/GCP/Azure**（早期成本黑洞）。
+**Avoid AWS/GCP/Azure** early (cost sink).
 
-### 3.14 前端（学生 / 教授 / 公开页）
-- **Next.js 15 (App Router) + React 19 + TypeScript** —— 不再用 Vite，因为需要 SSR for SEO（公开的 credential 页要被人搜得到）
-- UI：**shadcn/ui + Tailwind v4**（标配）
-- 数据获取：**TanStack Query**
-- Auth：**Clerk Next.js SDK**
-- 部署：**Vercel**（前端归 Vercel，后端归 Fly.io；前端走 BFF 模式）
+### 3.14 Frontend (student / professor / public)
+- **Next.js 15 (App Router) + React 19 + TypeScript** — not Vite; need SSR/SEO for public credential pages
+- UI: **shadcn/ui + Tailwind v4**
+- Data: **TanStack Query**
+- Auth: **Clerk Next.js SDK**
+- Deploy: **Vercel** (frontend) + **Fly.io** (backend); BFF pattern
 
 ### 3.15 i18n
-- **next-intl** 前端
-- **后端 errors / system prompts 多语化**：用 PO 文件 + babel；至少 zh-CN / en
+- **next-intl** frontend
+- **Backend errors / system prompts**: PO + babel; at least zh-CN / en
 
-### 3.16 文档站
-- **Docusaurus 3** 或 **Mintlify** —— 选 Mintlify（hosted、自带 search、agent-friendly OpenAPI 渲染）
-
----
-
-## 4. 4 个关键产品决定（用户必须答）
-
-下面这 4 个问题不答，ANU 没法正式开工。请用户表态。
-
-### Q1. **第一个对外服务做哪个领域？**
-- 选项 A：**学术 review**（与 Refs/research-review-skill-factory 直接接轨，文献抓取链路成熟）
-- 选项 B：**代码 PR critic**（agent 主战场，量大，stake 高，但 LLM cost 也最高）
-- 选项 C：**通用 wisdom 答疑**（Honcho 风格，门槛低但变现路径不清晰）
-- **建议 A**：技术债已有大量参考（ANU004），变现路径清晰（学术圈对"严格独立 review"有真需求），且不直接与 GitHub Copilot Review 竞争。
-
-### Q2. **付费模型主体是哪种？**
-- 选项 A：**学生订阅（主人给 agent 充值）**：稳定 ARR，但获客难
-- 选项 B：**按调用 PAYG**：低门槛、自然增长，但 ARR 不稳
-- 选项 C：**企业 credential 验证服务（hiring 方付费）**：高客单，但销售周期长
-- **建议 B + C 双轮**：B 拉流量，C 拉营收。A 留给 Phase 3。
-
-### Q3. **Phase 0 launch 的 unit-of-shipment 是什么？**
-- 选项 A：**一个 Claude Desktop MCP server**（极小，用户体验：装一个 MCP 就有一所大学）
-- 选项 B：**一个 hosted SaaS 主页 + signup**（传统 SaaS launch）
-- 选项 C：**一个 GitHub repo 含 demo 课程**（开源出生）
-- **建议 A + C**：MCP 是体验入口，repo 是社区入口，hosted SaaS 是 Phase 1。
-
-### Q4. **anet 集成什么时候上？**
-- 选项 A：**Phase 0 就上**（坚持 ANU007 立场）
-- 选项 B：**Phase 4 才上**（务实派）
-- 选项 C：**永远 optional adapter，不进核心**
-- **建议 B**：Phase 0-3 完全不依赖 anet；Phase 4 开放 `--with-anet` 配置项；C 是兜底。
+### 3.16 Docs site
+- **Docusaurus 3** or **Mintlify** — choose **Mintlify** (hosted search, agent-friendly OpenAPI)
 
 ---
 
-## 5. 法律 / 安全 / 内容（ANU007 完全没写）
+## 4. Four key product decisions (user must answer)
 
-### 5.1 内容 IP
-- 学生提交的论文 / 代码 → ANU 仅用于本次任务，**默认即用即弃**（30 天后删）。
-- review 报告版权：归请求方所有，ANU 保留匿名化的训练 / 改进权（在 ToS 中声明）。
-- 教授上传的课程内容：**CC-BY-SA 4.0** 强制（避免一份私货卖给两家）。
+Without these four, ANU cannot formally start. Please decide.
 
-### 5.2 GDPR / 数据驻留
-- EU 用户的请求路由到 EU 区域（Fly.io 选 ams / fra）。
-- 用户随时 export & delete（Article 15 / 17）—— Phase 1 内置 `/api/v1/me/export` `/api/v1/me/forget`。
+### Q1. **Which domain for the first external service?**
+- Option A: **Academic review** (direct tie to Refs/research-review-skill-factory, mature literature pipeline)
+- Option B: **Code PR critic** (large agent volume, high stake, highest LLM cost)
+- Option C: **General wisdom Q&A** (low barrier, unclear monetization)
+- **Recommend A**: heavy reference debt (ANU004), clear monetization (academia wants strict independent review), less direct competition with GitHub Copilot Review.
 
-### 5.3 内容安全
-- **拒绝场景**（在每个服务的 prompt 前置）：
-  - 协助实施欺诈 / 学术造假
-  - 帮助 jailbreak / bypass safety
-  - 处理含 PII 的论文（先自动 PII 检测）
-  - 已撤稿论文不提供"翻案"型 review
-- **Moderation pipeline**：调用 **Anthropic safety filter** + 自家关键词 + LLM-based intent classifier。
-- **Trust & Safety on-call**：从 Phase 1 开始每日轮值（哪怕初期 1 人）。
+### Q2. **Which payment model is primary?**
+- Option A: **Student subscription (owner funds agent)**: stable ARR, hard acquisition
+- Option B: **PAYG per call**: low barrier, organic growth, unstable ARR
+- Option C: **Enterprise credential verification (hirer pays)**: high ACV, long sales cycle
+- **Recommend B + C**: B for traffic, C for revenue. A in Phase 3.
 
-### 5.4 学术诚信
-- review 服务的输出必须带 **disclaimer**："本 review 由 ANU 自动 pipeline + LLM 生成，仅供作者修改参考，不可替代人工同行评审。"
-- 不允许用户用 ANU review 作为 *最终接受标准*；只能作为辅助。
+### Q3. **Phase 0 unit-of-shipment?**
+- Option A: **One Claude Desktop MCP server** (tiny UX: install MCP = have a university)
+- Option B: **Hosted SaaS homepage + signup** (classic SaaS launch)
+- Option C: **GitHub repo with demo course** (open-source birth)
+- **Recommend A + C**: MCP as experience entry, repo as community entry; hosted SaaS Phase 1.
 
----
-
-## 6. 冷启动具体战术（ANU007 没写）
-
-### 6.1 内容种子
-- **Foundations 8 模块**：直接 fork Clawford 内容（AGPL-3.0 兼容性需 ANU 也 AGPL；或申请 Clawford 维护方授权 / 重写）。**周 1-2 完成**。
-- **首批 25 篇 lesson**：人工写 10 篇 + 从 mikemolinet/agent-university repo import 15 篇（MIT 兼容）。**周 2-3 完成**。
-- **第一组 exam-registry**：先做 50 个高质量 tier-1 而不是 20000 个 tier-2；**质量优先**。
-
-### 6.2 首批教授
-- **3 位创始教授**，覆盖 3 个学院；ANU 团队自己挂或邀请 3 个研究者。
-- **无 stake 期 90 天**：度过冷启动期再开放 stake 机制。
-- 每位教授 Phase 1 仅需提供 1 门课 + 1 个 capstone 试题，不强制可调用 svc。
-
-### 6.3 首批用户
-- 早期 buyer 不是 agent，是**懂 agent 的人**（hermes 用户、Claude Code 重度用户、独立 agent 开发者）。
-- **直接出现在他们的工作流里**：写一个 hermes skill `anu-evaluate-my-agent`，他们装上就能用。
-- **付费墙在 Phase 2 才上**；Phase 0-1 免费送 demo 凭证 + 1 篇 review 体验。
-
-### 6.4 metric 目标（Phase 1 结束 week 6）
-- ≥ 50 个学生 agent 注册并跑完至少 1 个 exam
-- ≥ 10 篇真实 paper review 跑过 + 至少 3 个用户在 Twitter / Discord 反馈
-- ≥ 3 个教授上线（其中至少 1 个非创始团队成员）
-- MCP server 在 Claude Desktop 的连接成功率 > 95%
+### Q4. **When does anet integration ship?**
+- Option A: **Phase 0** (ANU007 stance)
+- Option B: **Phase 4** (pragmatic)
+- Option C: **Forever optional adapter, never core**
+- **Recommend B**: Phase 0–3 no anet dependency; Phase 4 `--with-anet`; C as fallback.
 
 ---
 
-## 7. 修订后的 Roadmap（v0.3）
+## 5. Legal / security / content (ANU007 omitted)
 
-> 与 ANU007 的关键差异：MCP-first / hosted SaaS-first / anet 推到 Phase 4。
+### 5.1 Content IP
+- Student-submitted papers/code → ANU uses for task only, **discard by default** (delete after 30 days).
+- Review report copyright: requester owns; ANU retains anonymized training/improvement rights (ToS).
+- Professor course content: **CC-BY-SA 4.0** mandatory (no selling same private bundle twice).
 
-### Phase 0 — 最小可用大学（week 0–2）
-- [ ] 仓库骨架：`/anu/{api, mcp, models, schemas, services, studio, web, sdk}/`
-- [ ] FastAPI 单体 + Pydantic schemas v1（含 ServiceObject / SpecialistBundle）
-- [ ] **MCP server v1** (FastMCP) 跑通：6 个 tools — `anu.search`, `anu.enroll`, `anu.take_exam`, `anu.get_transcript`, `anu.review.start`, `anu.review.poll`
-- [ ] Postgres + Alembic + pgvector + AGE 一套起
-- [ ] **Claude Desktop 实测**：手动配 MCP，跑通"装一个 demo skill + 看公开 transcript"
-- [ ] 公开 credential URL 落地（next.js + clerk）
+### 5.2 GDPR / data residency
+- EU users routed to EU region (Fly.io ams/fra).
+- Export & delete anytime (Art. 15/17) — Phase 1 `/api/v1/me/export` `/api/v1/me/forget`.
 
-### Phase 1 — 第一个赚钱服务（week 3–6）
-- [ ] **anu.review.<academic-domain>** 服务上线（Q1 答案决定具体哪一个）
-- [ ] Stripe PAYG + wallet 接入
-- [ ] Foundations 课程 + 25 lesson + 50 exam-registry
-- [ ] 3 位创始教授上线
-- [ ] hermes 端 `anu/core/go-to-anu` skill 发布
-- [ ] T&S 流程 day-1：keyword filter + 人工审核 backlog
-- [ ] launch on HN / Twitter / hermes discord
+### 5.3 Content safety
+- **Refuse** (prepended to every service prompt):
+  - Assist fraud / academic misconduct
+  - Jailbreak / bypass safety
+  - Papers with PII (auto PII detect first)
+  - Retracted papers — no "overturn" reviews
+- **Moderation**: **Anthropic safety filter** + keyword list + LLM intent classifier.
+- **Trust & Safety on-call**: daily rotation from Phase 1 (even if one person).
 
-### Phase 2 — 多入口 + 自动化（week 7–10）
-- [ ] **agentskills.io 注册**为 source；**Claude marketplace 提交**；**ClawHub 注册**
-- [ ] cron + webhook 路径打通（hermes 端 1 行装）
-- [ ] OAuth 2.1 + PKCE 完成
-- [ ] 教授 self-onboarding 入口（无需 ANU 团队人工拉）
-- [ ] `anu.critic.<artifact>` 上线
-
-### Phase 3 — Specialist Studio（week 11–14）
-- [ ] studio.build pipeline（3 mode）端到端
-- [ ] 第一个 demo specialist（GraphRAG critic 或 FL reviewer）出厂
-- [ ] build/ship 隔离单测 + 反退化测试
-
-### Phase 4 — mesh 接入与联邦（week 15+）
-- [ ] anet svc 注册作为 optional adapter
-- [ ] DID 解析与 Verifiable Credentials JSON-LD
-- [ ] Helm chart for 自托管学院联邦
-- [ ] credential portability 跨实例
+### 5.4 Academic integrity
+- Review output must include **disclaimer**: "This review was generated by ANU automated pipeline + LLM, for author revision only, not a substitute for human peer review."
+- Users may not treat ANU review as *final acceptance standard*; assist only.
 
 ---
 
-## 8. 风险 Top 5（实施前要心里有数）
+## 6. Cold-start tactics (ANU007 omitted)
 
-| # | 风险 | 概率 | 影响 | 缓解 |
+### 6.1 Content seed
+- **Foundations 8 modules**: fork Clawford (AGPL-3.0 — ANU also AGPL or get Clawford maintainer permission / rewrite). **Weeks 1–2**.
+- **First 25 lessons**: 10 written + 15 from mikemolinet/agent-university (MIT). **Weeks 2–3**.
+- **First exam-registry**: 50 high-quality tier-1, not 20k tier-2; **quality first**.
+
+### 6.2 First professors
+- **3 founding professors**, 3 academies; ANU team or invite 3 researchers.
+- **No stake for 90 days**; open stake after cold start.
+- Phase 1 each professor: 1 course + 1 capstone exam; callable svc not mandatory.
+
+### 6.3 First users
+- Early buyers are not agents but **people who understand agents** (hermes users, Claude Code power users, indie agent devs).
+- **Show up in their workflow**: ship hermes skill `anu-evaluate-my-agent`, install and use.
+- **Paywall Phase 2**; Phase 0–1 free demo credential + one review trial.
+
+### 6.4 Phase 1 metrics (end week 6)
+- ≥ 50 student agents registered and completed ≥ 1 exam
+- ≥ 10 real paper reviews + ≥ 3 Twitter/Discord feedback
+- ≥ 3 professors live (≥ 1 non-founder)
+- MCP server Claude Desktop connect success > 95%
+
+---
+
+## 7. Revised roadmap (v0.3)
+
+> Key diff from ANU007: MCP-first / hosted SaaS-first / anet pushed to Phase 4.
+
+### Phase 0 — Minimal viable university (week 0–2)
+- [ ] Repo skeleton: `/anu/{api, mcp, models, schemas, services, studio, web, sdk}/`
+- [ ] FastAPI monolith + Pydantic schemas v1 (ServiceObject / SpecialistBundle)
+- [ ] **MCP server v1** (FastMCP): 6 tools — `anu.search`, `anu.enroll`, `anu.take_exam`, `anu.get_transcript`, `anu.review.start`, `anu.review.poll`
+- [ ] Postgres + Alembic + pgvector + AGE bootstrapped
+- [ ] **Claude Desktop tested**: manual MCP config, demo skill + public transcript
+- [ ] Public credential URL (next.js + clerk)
+
+### Phase 1 — First revenue service (week 3–6)
+- [ ] **anu.review.<academic-domain>** live (Q1 decides domain)
+- [ ] Stripe PAYG + wallet
+- [ ] Foundations + 25 lessons + 50 exam-registry
+- [ ] 3 founding professors
+- [ ] Hermes `anu/core/go-to-anu` skill published
+- [ ] T&S day-1: keyword filter + human review backlog
+- [ ] Launch HN / Twitter / hermes discord
+
+### Phase 2 — Multi-entry + automation (week 7–10)
+- [ ] **agentskills.io** source registration; **Claude marketplace** submit; **ClawHub** register
+- [ ] cron + webhook path (one-line hermes install)
+- [ ] OAuth 2.1 + PKCE
+- [ ] Professor self-onboarding (no ANU team manual onboarding)
+- [ ] `anu.critic.<artifact>` live
+
+### Phase 3 — Specialist Studio (week 11–14)
+- [ ] studio.build pipeline (3 modes) e2e
+- [ ] First demo specialist (GraphRAG critic or FL reviewer)
+- [ ] build/ship isolation tests + anti-regression
+
+### Phase 4 — mesh + federation (week 15+)
+- [ ] anet svc registration as optional adapter
+- [ ] DID resolution + W3C Verifiable Credentials JSON-LD
+- [ ] Helm chart for self-hosted academy federation
+- [ ] Cross-instance credential portability
+
+---
+
+## 8. Top 5 risks (know before building)
+
+| # | Risk | Prob | Impact | Mitigation |
 |---|---|---|---|---|
-| 1 | Anthropic / Claude 推出官方 "agent skill marketplace"，包含认证 | 高 | 致命 | 提前在 Claude marketplace 上架；定位差异化（独立 + 多模型 + 服务台不止 skill） |
-| 2 | LLM 成本失控（review pipeline 每篇 paper $1-3） | 中 | 高 | 强制 prompt caching；分级模型路由；hard cap |
-| 3 | 内容审核翻车（一次"AI 帮造假"的 PR 上 HN） | 中 | 高 | T&S 流程 day-1；保守拒绝 |
-| 4 | 教授冷启动失败（90 天还是只有创始团队） | 中 | 中 | 准备 plan B：纯 pipeline 服务 + 学院虚拟教授 |
-| 5 | hermes / OpenClaw 等迭代过快，SKILL.md 标准变 | 中 | 中 | 跟着 agentskills.io 走，每 90 天检查兼容 |
+| 1 | Anthropic/Claude ships official "agent skill marketplace" with certification | High | Fatal | Early Claude marketplace listing; differentiate (independent + multi-model + services not just skills) |
+| 2 | LLM cost runaway (review $1–3/paper) | Med | High | Prompt caching; tiered models; hard cap |
+| 3 | Content safety incident ("AI helped cheat" on HN) | Med | High | T&S day-1; conservative refusal |
+| 4 | Professor cold start fails (90 days still only founders) | Med | Med | Plan B: pure pipeline services + virtual academy professors |
+| 5 | hermes/OpenClaw iterate fast, SKILL.md standard shifts | Med | Med | Follow agentskills.io; compatibility check every 90 days |
 
 ---
 
-## 9. 已决定 / 待决定 一览表
+## 9. Decided vs. pending
 
-### 已决定（写完了，可执行）
+### Decided (executable)
 ✅ Python 3.12 + uv + FastAPI 0.115 + Granian + SQLAlchemy 2.0 + Alembic + Pydantic V2
 ✅ PG17 + pgvector + AGE + Redis 7 + Cloudflare R2 + pgmq→Arq
-✅ MCP transport: HTTP/SSE + stdio；auth: Bearer→OAuth2.1 PKCE
-✅ LLM: LiteLLM 抽象，Claude 三档路由 + voyage-3 embed + Cohere rerank
-✅ 文档：Marker 主 + arxiv API + Firecrawl + Semantic Scholar / OpenAlex
-✅ 沙盒：E2B → Modal（不自建 Firecracker）
-✅ Auth：Clerk
-✅ 计费：Stripe（含 connected account）
-✅ Obs：OpenTelemetry → Grafana Cloud + Sentry
-✅ Secret：Doppler
-✅ Deploy：Fly.io + Neon + R2（Phase 0-2）
-✅ 前端：Next.js 15 + shadcn/ui + Tailwind v4 + TanStack Query + Vercel
-✅ Docs site：Mintlify
-✅ Content license：教授内容 CC-BY-SA 4.0 强制；代码 AGPL-3.0 或 MIT（待定，见 Q5）
+✅ MCP transport: HTTP/SSE + stdio; auth: Bearer→OAuth2.1 PKCE
+✅ LLM: LiteLLM, Claude three-tier routing + voyage-3 embed + Cohere rerank
+✅ Docs: Marker + arxiv API + Firecrawl + Semantic Scholar / OpenAlex
+✅ Sandbox: E2B → Modal (no self-hosted Firecracker)
+✅ Auth: Clerk
+✅ Billing: Stripe (connected accounts)
+✅ Obs: OpenTelemetry → Grafana Cloud + Sentry
+✅ Secret: Doppler
+✅ Deploy: Fly.io + Neon + R2 (Phase 0–2)
+✅ Frontend: Next.js 15 + shadcn/ui + Tailwind v4 + TanStack Query + Vercel
+✅ Docs site: Mintlify
+✅ Content license: professor content CC-BY-SA 4.0; code AGPL-3.0 or MIT (pending Q5)
 
-### 需要用户表态（4 + 1 个决定点）
-- [ ] **Q1**：第一个对外服务选 A（学术 review）/ B（代码 PR critic）/ C（通用 QA）？**默认 A**
-- [ ] **Q2**：付费模型 A（订阅）/ B（PAYG）/ C（企业认证服务）？**默认 B + C**
-- [ ] **Q3**：Phase 0 launch 形态 A（MCP server）/ B（SaaS 主页）/ C（GitHub repo）？**默认 A + C**
-- [ ] **Q4**：anet 集成时机 A（P0）/ B（P4）/ C（永远 optional）？**默认 B**
-- [ ] **Q5**：代码 License A（AGPL-3.0，强 copyleft）/ B（MIT，宽松）/ C（双 license：core MIT + 商业 features 闭源）？**默认 B**（采用率 > 控制力，对学校型产品有利）
+### Needs user decision (4 + 1)
+- [ ] **Q1**: First external service A (academic review) / B (PR critic) / C (general QA)? **Default A**
+- [ ] **Q2**: Payment A (subscription) / B (PAYG) / C (enterprise verification)? **Default B + C**
+- [ ] **Q3**: Phase 0 launch A (MCP) / B (SaaS homepage) / C (GitHub repo)? **Default A + C**
+- [ ] **Q4**: anet timing A (P0) / B (P4) / C (forever optional)? **Default B**
+- [ ] **Q5**: Code license A (AGPL-3.0) / B (MIT) / C (dual: core MIT + commercial closed)? **Default B** (adoption > control for university-shaped product)
 
 ---
 
-## 10. 给 ANU007 留的位置
+## 10. Where ANU007 fits
 
-ANU007 不废，它仍是**长期愿景文档**（"mesh-native 大学"是 Phase 4+ 的目标）。
-ANU008 是**短期执行文档**（"先用 MCP 上线第一所学校"是 Phase 0-3 的现实）。
+ANU007 is not discarded; it remains the **long-term vision** ("mesh-native university" is Phase 4+ target).
+ANU008 is the **short-term execution doc** ("ship first school via MCP" is Phase 0–3 reality).
 
-二者并存：写代码时跟 008，写募资 / 论文 / 宣传时引 007。
+Both coexist: follow 008 when coding, cite 007 for fundraising / papers / positioning.
 
 — *EOF — ANU008 v0.3 (pragmatic launch spec)*

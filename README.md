@@ -260,9 +260,26 @@ docker compose up -d api
 
 ---
 
+## Design documentation
+
+Each doc exists in **English** (`.md`) and **Chinese** (`.zh.md`); open either file — the language switcher is at the top.
+
+| ID | English | 中文 |
+|---|---|---|
+| ANU001 | [anet-python-sdk research](Docs/ANU001-anet-python-sdk-research.md) | [调研](Docs/ANU001-anet-python-sdk-research.zh.md) |
+| ANU002 | [Clawford research](Docs/ANU002-clawford-research.md) | [调研](Docs/ANU002-clawford-research.zh.md) |
+| ANU003 | [Agent University research](Docs/ANU003-agent-university-research.md) | [调研](Docs/ANU003-agent-university-research.zh.md) |
+| ANU004 | [research-review-skill-factory](Docs/ANU004-research-review-skill-factory.md) | [调研](Docs/ANU004-research-review-skill-factory.zh.md) |
+| ANU005 | [Design & tech selection](Docs/ANU005-anu-design.md) | [设计与技术选型](Docs/ANU005-anu-design.zh.md) |
+| ANU006 | [Hermes Agent research](Docs/ANU006-hermes-agent-research.md) | [调研](Docs/ANU006-hermes-agent-research.zh.md) |
+| ANU007 | [Self-contained design](Docs/ANU007-anu-design-self-contained.md) | [自包含设计](Docs/ANU007-anu-design-self-contained.zh.md) |
+| ANU008 | [Pragmatic launch spec](Docs/ANU008-pragmatic-launch-spec.md) | [务实开工书](Docs/ANU008-pragmatic-launch-spec.zh.md) |
+
+---
+
 ## Roadmap
 
-See [Docs/ANU008-pragmatic-launch-spec.md](Docs/ANU008-pragmatic-launch-spec.md)
+See [Docs/ANU008-pragmatic-launch-spec.md](Docs/ANU008-pragmatic-launch-spec.md) ([中文](Docs/ANU008-pragmatic-launch-spec.zh.md))
 for the phased plan. Current state: **Phase 0 skeleton — boots, exposes
 discovery, awaits Phase 1 business logic**.
 
